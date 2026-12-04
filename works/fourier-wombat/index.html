@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>フーリエ・ウォンバット｜Shibno</title>
+<meta name="description" content="回る円をつないだだけで、ウォンバットの線画が描かれる。一筆書きの線を離散フーリエ変換して、円の組に分けたもの。">
+<script>
+  // ?embed が付いていたら「埋め込み用」(トップページの小窓)。図だけを出す
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  .stage { position: relative; margin: 0 -28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stage canvas { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 72vh; }
+  .stage .count { position: absolute; left: 16px; bottom: 10px; font-size: 12px; color: var(--sub); font-family: var(--display); letter-spacing: .06em; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 22px 0 0; font-size: 13px; color: var(--sub); }
+  .controls label { display: flex; align-items: center; gap: 10px; }
+  .controls input[type=range] { width: 180px; accent-color: var(--fg); }
+  .controls button { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; }
+  .controls button:hover { border-color: var(--line-strong); }
+  .notes { margin: 40px 0 0; font-size: 14px; color: var(--sub); max-width: 36em; }
+  .notes p { margin: 0 0 1em; }
+  .notes b { color: var(--fg); font-weight: 400; }
+  @media (max-width: 760px) { .stage { margin: 0 -20px; } }
+
+  /* ---- 埋め込み用(?embed) ---- */
+  .embed body { padding: 0; background: transparent; }
+  .embed .frame { border: 0; min-height: 0; height: 100vh; }
+  .embed .top, .embed .page > :not(.stage), .embed .foot { display: none; }
+  .embed .page { padding: 0; border: 0; height: 100vh; }
+  .embed .stage { margin: 0; border: 0; height: 100vh; }
+  .embed .stage canvas { height: 100%; aspect-ratio: auto; max-height: none; }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="top">
+    <a class="mark" href="../../index.html">Shibno</a>
+    <nav aria-label="サイト内">
+      <a href="../../blog/index.html">ブログ</a>
+      <a aria-current="page" href="../index.html">作ったもの</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Fourier Wombat</h1>
+    <p class="lead">回る円をつないだだけで、ウォンバットが描かれる。</p>
+
+    <div class="stage">
+      <canvas id="cv" role="img" aria-label="大きさと速さの違う円をつないで回すと、先端がウォンバットの線画をなぞる"></canvas>
+      <div class="count" id="count"></div>
+    </div>
+
+    <div class="controls">
+      <label>円の数 <input type="range" id="num" min="2" max="300" value="120"> <span id="numVal">120</span></label>
+      <button id="restart">最初から</button>
+    </div>
+
+    <div class="notes">
+      <p>ウォンバットの線画は、一筆書きの1本の線です(目と鼻の穴は、線が寄り道して描いています)。その線の上に等間隔で <b>512個の点</b> をとり、点の位置を複素数 z<sub>0</sub>, z<sub>1</sub>, …, z<sub>511</sub> だと思います。</p>
+      <p>これに <b>離散フーリエ変換</b> をかけると、「周波数 k で回る、半径 |X<sub>k</sub>| の円」512個に分かれます。z<sub>n</sub> = Σ X<sub>k</sub> e<sup>2πikn/512</sup> なので、円を大きい順に腕のようにつないで回すと、いちばん先の点がもとの線をなぞります。</p>
+      <p>円を減らすと細かいところが丸まって、ただの楕円に近づいていきます。円の数を2〜300で変えてみてください。</p>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 Shibno</span>
+    <span><a href="../index.html">作ったもの一覧へ</a></span>
+  </footer>
+
+</div>
+
+<!-- ミロが描いたウォンバットの一筆書き(左向き)。この線を点に分けて、フーリエ変換する -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <path id="wombat" d="
+    M 93 96 L 92 100.8 A 3.2 3.2 0 1 1 92 107.2 A 3.2 3.2 0 1 1 92 100.8 L 93 96
+    C 80 100 64 106 54 116
+    C 46 122 42 132 44 142
+    L 50 141 A 1.8 1.8 0 1 1 50 137.4 A 1.8 1.8 0 1 1 50 141 L 44 142
+    C 45 150 50 156 58 158
+    C 66 160 72 164 80 168
+    C 92 174 100 180 106 188
+    C 108 198 106 212 104 222
+    C 103 228 98 230 96 233
+    L 128 233
+    C 130 226 130 220 132 214
+    C 170 222 230 222 262 214
+    C 262 222 260 228 258 233
+    L 294 233
+    C 298 228 298 220 300 212
+    C 326 202 342 180 342 154
+    C 342 124 326 100 296 88
+    C 256 72 190 70 152 78
+    C 146 79 142 74 140 68
+    C 137 60 126 58 123 65
+    C 121 70 122 76 124 82
+    C 114 86 104 90 93 96 Z"/>
+</svg>
+
+<script>
+(() => {
+  const N = 512;               // 線の上にとる点の数(= 円の総数)
+  const PERIOD = 14000;        // 1周描くのにかける時間(ミリ秒)
+  const HOLD = 2200;           // 描き終わってから次を始めるまでの間
+
+  /* ---- 1. 線を N 個の点(複素数)にする ---- */
+  const path = document.getElementById('wombat');
+  const len = path.getTotalLength();
+  const raw = [];
+  for (let n = 0; n < N; n++) { const p = path.getPointAtLength(len * n / N); raw.push([p.x, p.y]); }
+  const cx = raw.reduce((s, p) => s + p[0], 0) / N, cy = raw.reduce((s, p) => s + p[1], 0) / N;
+  const Z = raw.map(p => [p[0] - cx, p[1] - cy]);   // 重心が原点に来るようにずらす
+  const extent = Math.max(...Z.map(p => Math.abs(p[0]))) * 2, extentY = Math.max(...Z.map(p => Math.abs(p[1]))) * 2;
+
+  /* ---- 2. 離散フーリエ変換:X_k = (1/N) Σ z_n e^{-2πikn/N} ---- */
+  const X = [];
+  for (let k = -N / 2; k < N / 2; k++) {
+    let re = 0, im = 0;
+    for (let n = 0; n < N; n++) {
+      const a = -2 * Math.PI * k * n / N, c = Math.cos(a), s = Math.sin(a);
+      re += Z[n][0] * c - Z[n][1] * s;
+      im += Z[n][0] * s + Z[n][1] * c;
+    }
+    X.push({ k, re: re / N, im: im / N, r: Math.hypot(re, im) / N });
+  }
+  X.sort((a, b) => b.r - a.r);   // 大きい円から順に腕をつなぐ
+
+  /* ---- 3. 描画 ---- */
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const EMBED = document.documentElement.classList.contains('embed');
+  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduced = reduceMQ.matches;
+  let M = 120, W = 0, H = 0, scale = 1, dpr = 1;
+  const numEl = document.getElementById('num'), numVal = document.getElementById('numVal'), countEl = document.getElementById('count');
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    scale = Math.min(W / extent, H / extentY) * (EMBED ? 0.78 : 0.7);
+    redraw();
+  }
+
+  // 時刻 t(0〜N)での、円の中心たちと先端の位置
+  function arms(t, m) {
+    const pts = []; let x = 0, y = 0;
+    for (let i = 0; i < m; i++) {
+      const c = X[i], a = 2 * Math.PI * c.k * t / N, cos = Math.cos(a), sin = Math.sin(a);
+      pts.push([x, y, c.r]);
+      x += c.re * cos - c.im * sin; y += c.re * sin + c.im * cos;
+    }
+    return { pts, tip: [x, y] };
+  }
+
+  let trail = [], t = 0, holdUntil = 0, last = null;
+  function restart() { trail = []; t = 0; holdUntil = 0; last = null; redraw(); }
+
+  function draw(showArms) {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    g.translate(W / 2, H / 2); g.scale(scale, scale);
+    const lw = 1 / scale;
+    if (showArms) {
+      const { pts, tip } = arms(t, M);
+      g.lineWidth = 0.6 * lw;
+      g.strokeStyle = 'rgba(242,242,240,.13)';
+      for (const [x, y, r] of pts) if (r * scale > 0.6) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+      g.strokeStyle = 'rgba(242,242,240,.42)';
+      g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineTo(tip[0], tip[1]); g.stroke();
+      g.fillStyle = '#f2f2f0'; g.beginPath(); g.arc(tip[0], tip[1], 1.6 * lw, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = '#f2f2f0'; g.lineWidth = 1.1 * lw; g.lineJoin = 'round';
+    g.beginPath(); trail.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    countEl.textContent = `${M} circles`;
+  }
+
+  // 動きを減らす設定のとき/設定を変えたとき:完成した線画を、止まった状態で描く
+  function drawStill() {
+    trail = []; for (let s = 0; s <= N; s += 0.5) trail.push(arms(s, M).tip);
+    t = 0; draw(false);
+  }
+  function redraw() { if (reduced) drawStill(); else draw(true); }
+
+  function frame(now) {
+    if (last === null) last = now;
+    const dt = Math.min(now - last, 100); last = now;
+    if (holdUntil) {
+      if (now >= holdUntil) { trail = []; t = 0; holdUntil = 0; }
+    } else {
+      const steps = dt / PERIOD * N;
+      // 速いところでも線がなめらかになるよう、細かく刻んで点を足す
+      const sub = Math.max(1, Math.ceil(steps / 0.25));
+      for (let i = 0; i < sub; i++) { t += steps / sub; trail.push(arms(Math.min(t, N), M).tip); }
+      if (t >= N) { t = N; holdUntil = now + HOLD; }
+    }
+    draw(true);
+  }
+
+  /* ---- 4. 見えているときだけ動かす ---- */
+  let onScreen = true, running = false, raf = 0;
+  function loop(now) { frame(now); raf = requestAnimationFrame(loop); }
+  function update() {
+    const run = !reduced && onScreen && !document.hidden;
+    if (run && !running) { running = true; last = null; raf = requestAnimationFrame(loop); }
+    if (!run && running) { running = false; cancelAnimationFrame(raf); }
+  }
+  new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; update(); }).observe(cv);
+  document.addEventListener('visibilitychange', update);
+  reduceMQ.addEventListener('change', e => { reduced = e.matches; update(); redraw(); });
+  new ResizeObserver(resize).observe(cv);
+
+  numEl.addEventListener('input', () => { M = +numEl.value; numVal.textContent = M; restart(); });
+  document.getElementById('restart').addEventListener('click', restart);
+
+  resize(); update();
+})();
+</script>
+</body>
+</html>
