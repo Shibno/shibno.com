@@ -6,6 +6,7 @@ export default function (eleventyConfig) {
   // 作品ページ本体(動く図)は手書きの HTML のまま置く
   eleventyConfig.addPassthroughCopy("src/works/cube-tetrahedra");
   eleventyConfig.addPassthroughCopy("src/works/fourier-wombat");
+  eleventyConfig.addPassthroughCopy("src/works/wombat-clock");
 
   // 日付を 2026.12.05 の形にする
   eleventyConfig.addFilter("ymd", (d) => {

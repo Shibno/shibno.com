@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ウォンバット時計｜Shibno</title>
+<meta name="description" content="フーリエの円が、ちょうど60秒でウォンバットを1匹描く。ウォンバットが秒針の時計。">
+<script>
+  // ?embed が付いていたら「埋め込み用」(トップページの小窓など)。図だけを出す
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  .stage { position: relative; margin: 0 -28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stage canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 82vh; }
+  .stage .time { position: absolute; left: 16px; bottom: 10px; font-size: 14px; color: var(--sub); font-family: var(--display); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+  .notes { margin: 40px 0 0; font-size: 14px; color: var(--sub); max-width: 36em; }
+  .notes p { margin: 0 0 1em; }
+  .notes b { color: var(--fg); font-weight: 400; }
+  .notes a { color: var(--fg); border-bottom: 1px solid var(--line-strong); }
+  @media (max-width: 760px) { .stage { margin: 0 -20px; } }
+
+  /* ---- 埋め込み用(?embed) ---- */
+  .embed body { padding: 0; background: transparent; }
+  .embed .frame { border: 0; min-height: 0; height: 100vh; }
+  .embed .top, .embed .page > :not(.stage), .embed .foot { display: none; }
+  .embed .page { padding: 0; border: 0; height: 100vh; }
+  .embed .stage { margin: 0; border: 0; height: 100vh; }
+  .embed .stage canvas { height: 100%; aspect-ratio: auto; max-height: none; }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="top">
+    <a class="mark" href="../../index.html">Shibno</a>
+    <nav aria-label="サイト内">
+      <a href="../../blog/index.html">ブログ</a>
+      <a aria-current="page" href="../index.html">作ったもの</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Wombat Clock</h1>
+    <p class="lead">ウォンバットが秒針の時計。60秒でちょうど1匹。</p>
+
+    <div class="stage">
+      <canvas id="cv" role="img" aria-label="時計の文字盤。時針と分針のうしろで、回る円の先がウォンバットを60秒に1匹のペースで描いている"></canvas>
+      <div class="time" id="time" aria-hidden="true"></div>
+    </div>
+
+    <div class="notes">
+      <p>秒針のかわりに、<a href="../fourier-wombat/">フーリエ・ウォンバット</a>の円が回っています。ペン先が鼻の上から描きはじめて、ぐるっと一周して戻ってくるまでが <b>ちょうど60秒</b>。ペンの位置を見れば、いま何秒かがわかります(鼻の上が0秒)。</p>
+      <p>描いた直後の線は熱くて赤く、だんだん冷めて白くなり、1分かけて薄くなって、次の1匹に塗りかえられます。</p>
+      <p>時刻はこの端末の時計を使っています。</p>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 Shibno</span>
+    <span><a href="../index.html">作ったもの一覧へ</a></span>
+  </footer>
+
+</div>
+
+<script type="module">
+import { WOMBAT, fourier, arms as armsOf } from "../fourier-wombat/wombat.js";
+(() => {
+  const MINUTE = 60000;        // ウォンバット1匹 = 60秒
+  const HOT = 1100;            // ペンの直後の「熱い」色が冷めて白になるまで(ミリ秒)
+  const M = 120;               // 使う円の数
+  const STEP = 0.25;           // 線を何点ずつ刻むか(1 = 512点で1周)
+
+  /* ---- 1. ウォンバットの線を、回る円の組に分ける(計算は wombat.js) ---- */
+  const { X, N, extentX, extentY } = fourier(WOMBAT);
+  const arms = (t) => armsOf(X, N, t, M);
+  // ある時刻(ミリ秒)に、ペン先が線のどこにいるか(0〜N)。分の頭(0秒)で鼻の上に戻る
+  const tAt = (ms) => (ms % MINUTE) / MINUTE * N;
+
+  /* ---- 2. 描画の準備 ---- */
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const timeEl = document.getElementById('time');
+  const EMBED = document.documentElement.classList.contains('embed');
+  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduced = reduceMQ.matches;
+  let W = 0, H = 0, R = 1, scale = 1, dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    R = Math.min(W, H) * (EMBED ? 0.46 : 0.42);              // 文字盤の半径(画面の単位)
+    // ウォンバットは文字盤の内側に収める
+    scale = Math.min(1.5 * R / extentX, 1.5 * R / extentY);
+    redraw();
+  }
+
+  /* ---- 3. 文字盤と針 ---- */
+  function drawDial(now) {
+    g.setTransform(dpr, 0, 0, dpr, W / 2 * dpr, H / 2 * dpr);
+    g.lineCap = 'round';
+    // 外の円と、60本の目盛り(5分ごとに長く)
+    g.strokeStyle = 'rgba(242,242,240,.28)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 60; i++) {
+      const a = i / 60 * Math.PI * 2, big = i % 5 === 0;
+      const r0 = R - (big ? 14 : 6), s = Math.sin(a), c = -Math.cos(a);
+      g.strokeStyle = big ? 'rgba(242,242,240,.7)' : 'rgba(242,242,240,.28)';
+      g.lineWidth = big ? 1.2 : 1;
+      g.beginPath(); g.moveTo(r0 * s, r0 * c); g.lineTo((R - 1) * s, (R - 1) * c); g.stroke();
+    }
+    // 時針と分針(秒針はウォンバット)
+    const d = new Date(now);
+    const min = d.getMinutes() + d.getSeconds() / 60 + d.getMilliseconds() / MINUTE;
+    const hour = (d.getHours() % 12) + min / 60;
+    const hand = (turn, len, w) => {
+      const a = turn * Math.PI * 2;
+      g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(len * Math.sin(a), -len * Math.cos(a)); g.stroke();
+    };
+    g.strokeStyle = 'rgba(242,242,240,.85)';
+    hand(hour / 12, R * 0.5, 2.2);
+    hand(min / 60, R * 0.8, 1.2);
+    g.fillStyle = '#f2f2f0'; g.beginPath(); g.arc(0, 0, 2.6, 0, Math.PI * 2); g.fill();
+
+    const p = (n) => String(n).padStart(2, '0');
+    timeEl.textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+
+  /* ---- 4. ウォンバット(秒針) ---- */
+  // trail の1点 = [x, y, 描いた時刻(ミリ秒)]
+  let trail = [], lastMs = null;
+
+  // 時刻 from〜to のあいだのペン先の点を足す
+  function addPoints(from, to) {
+    const dt = MINUTE / N * STEP;
+    for (let ms = from + dt; ms <= to; ms += dt) trail.push([...arms(tAt(ms)).tip, ms]);
+    trail.push([...arms(tAt(to)).tip, to]);
+  }
+
+  const COLD = 20, WARM = 8;   // 線を古さで何段階に分けて描くか
+  const lerp = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  const RED = [255, 72, 36], ORANGE = [255, 178, 96], WHITE = [242, 242, 240];
+  function hotColor(f) { return f < 0.5 ? lerp(RED, ORANGE, f * 2) : lerp(ORANGE, WHITE, (f - 0.5) * 2); }
+
+  function drawWombat(now, still) {
+    g.setTransform(dpr * scale, 0, 0, dpr * scale, W / 2 * dpr, H / 2 * dpr);
+    const lw = 1 / scale;
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    if (still) {
+      g.strokeStyle = '#f2f2f0'; g.lineWidth = 1.4 * lw;
+      g.beginPath();
+      for (let s = 0; s <= N; s += 0.5) { const [x, y] = arms(s).tip; s ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+      return;
+    }
+    // 回る円と腕
+    const { pts, tip } = arms(tAt(now));
+    g.lineWidth = 1 * lw; g.strokeStyle = 'rgba(242,242,240,.22)';
+    for (const [x, y, r] of pts) if (r * scale > 0.6) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+    g.strokeStyle = 'rgba(242,242,240,.5)';
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineTo(tip[0], tip[1]); g.stroke();
+
+    // 線:古さの近い区間をまとめて描く(古い=細く薄い → 新しい=熱い)
+    const cold = Array.from({ length: COLD }, () => new Path2D());
+    const warm = Array.from({ length: WARM }, () => new Path2D());
+    for (let i = 1; i < trail.length; i++) {
+      const [x0, y0] = trail[i - 1], [x1, y1, ms] = trail[i];
+      const heat = (now - ms) / HOT;
+      const p = heat < 1 ? warm[Math.floor(heat * WARM)] : cold[Math.min(COLD - 1, Math.floor((now - ms) / MINUTE * COLD))];
+      p.moveTo(x0, y0); p.lineTo(x1, y1);
+    }
+    for (let b = COLD - 1; b >= 0; b--) {
+      const fade = ((b + 0.5) / COLD) ** 2;           // 薄く細くなるのは後半だけ
+      g.strokeStyle = `rgba(242,242,240,${(1 - 0.5 * fade).toFixed(3)})`;
+      g.lineWidth = (1.5 - 0.5 * fade) * lw;
+      g.stroke(cold[b]);
+    }
+    for (let b = WARM - 1; b >= 0; b--) {
+      const f = (b + 0.5) / WARM, [r, gg, bb] = hotColor(f);
+      g.strokeStyle = `rgb(${r},${gg},${bb})`;
+      g.lineWidth = (1.9 - 0.4 * f) * lw;
+      g.shadowColor = `rgba(255,72,36,${(0.7 * (1 - f)).toFixed(3)})`; g.shadowBlur = 10 * (1 - f);
+      g.stroke(warm[b]);
+    }
+    g.shadowBlur = 0;
+    g.fillStyle = '#ff4824'; g.beginPath(); g.arc(tip[0], tip[1], 1.8 * lw, 0, Math.PI * 2); g.fill();
+  }
+
+  function draw(now, still = false) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    drawDial(now);
+    drawWombat(now, still);
+  }
+
+  function frame() {
+    const now = Date.now();
+    // 初めて/しばらく止まっていたあとは、直前の1分ぶんをまとめて描きなおす
+    if (lastMs === null || now - lastMs > 2000 || now < lastMs) { trail = []; addPoints(now - MINUTE, now); }
+    else addPoints(lastMs, now);
+    lastMs = now;
+    // 1分より古い点は捨てる(そこはいま新しい線で塗りなおされている)
+    let k = 0; while (k < trail.length && trail[k][2] < now - MINUTE) k++;
+    if (k) trail.splice(0, k);
+    draw(now);
+  }
+
+  // 動きを減らす設定のとき:ウォンバットは止めて、針だけ時々書きかえる
+  let stillTimer = 0;
+  function redraw() { if (reduced) draw(Date.now(), true); else if (lastMs !== null) draw(lastMs); }
+
+  /* ---- 5. 見えているときだけ動かす ---- */
+  let onScreen = true, running = false, raf = 0;
+  function loop() { frame(); raf = requestAnimationFrame(loop); }
+  function update() {
+    const visible = onScreen && !document.hidden;
+    const run = !reduced && visible;
+    if (run && !running) { running = true; raf = requestAnimationFrame(loop); }
+    if (!run && running) { running = false; cancelAnimationFrame(raf); }
+    clearInterval(stillTimer);
+    if (reduced && visible) { redraw(); stillTimer = setInterval(redraw, 10000); }
+  }
+  new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; update(); }).observe(cv);
+  document.addEventListener('visibilitychange', update);
+  reduceMQ.addEventListener('change', e => { reduced = e.matches; lastMs = null; update(); redraw(); });
+  new ResizeObserver(resize).observe(cv);
+
+  resize(); update();
+})();
+</script>
+</body>
+</html>

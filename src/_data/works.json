@@ -2,6 +2,12 @@
   "lead": "ADHDの雑念のかけら。",
   "items": [
     {
+      "title": "ウォンバット時計",
+      "url": "/works/wombat-clock/",
+      "date": "2026.12",
+      "description": "ウォンバットが秒針の時計。フーリエの円が、ちょうど60秒で1匹描く。"
+    },
+    {
       "title": "フーリエ・ウォンバット",
       "url": "/works/fourier-wombat/",
       "date": "2026.12",
