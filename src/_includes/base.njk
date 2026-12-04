@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% if title %}{{ title }}｜{% endif %}Shibno</title>
+{% if description %}<meta name="description" content="{{ description }}">
+{% endif %}<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="frame">
+
+  <header class="top">
+    <a class="mark" href="/">Shibno</a>
+    <nav aria-label="サイト内">
+      <a {% if section == "blog" %}aria-current="page" {% endif %}href="/blog/">ブログ</a>
+      <a {% if section == "works" %}aria-current="page" {% endif %}href="/works/">作ったもの</a>
+    </nav>
+  </header>
+
+{{ content | safe }}
+
+  <footer class="foot">
+    <span>© 2026 Shibno</span>
+    <span>前のブログ <a href="https://shibno.blog.jp/">shibno.blog.jp</a></span>
+  </footer>
+
+</div>
+</body>
+</html>

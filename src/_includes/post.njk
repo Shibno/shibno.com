@@ -1,0 +1,13 @@
+---
+layout: base.njk
+---
+  <main class="page">
+    <article class="post">
+      <p class="date">{{ page.date | ymd }}</p>
+      <h1>{{ title }}</h1>
+      <div class="body">
+{{ content | safe }}
+      </div>
+    </article>
+    <p class="back"><a href="/blog/">ブログの一覧へ</a></p>
+  </main>

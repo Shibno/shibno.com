@@ -1,0 +1,15 @@
+---
+# 作品の一覧。中身は src/_data/works.json(Pages CMS の「作ったもの一覧」から編集できる)
+layout: base.njk
+title: 作ったもの
+section: works
+---
+  <main class="page">
+    <h1>Works</h1>
+    <p class="lead">{{ works.lead }}</p>
+    <ul class="index">
+      {%- for w in works.items %}
+      <li><a href="{{ w.url }}"><span class="name">{{ w.title }}</span><span class="note">{{ w.date }}</span><span class="desc">{{ w.description }}</span></a></li>
+      {%- endfor %}
+    </ul>
+  </main>

@@ -1,0 +1,22 @@
+---
+layout: base.njk
+title: ブログ
+section: blog
+---
+  <main class="page">
+    <h1>Blog</h1>
+    <p class="lead">年に1回くらい、思ったことを書きます。</p>
+    {%- set posts = collections.post | reverse %}
+    {%- if posts.length %}
+    <ul class="index">
+      {%- for post in posts %}
+      <li><a href="{{ post.url }}"><span class="name">{{ post.data.title }}</span><span class="note">{{ post.date | ymd }}</span>{% if post.data.summary %}<span class="desc">{{ post.data.summary }}</span>{% endif %}</a></li>
+      {%- endfor %}
+    </ul>
+    {%- else %}
+    <div class="empty">
+      <p>まだ記事がありません。livedoorブログから引っ越し中です。</p>
+      <p>前の記事は <a href="https://shibno.blog.jp/">shibno.blog.jp</a> で読めます。</p>
+    </div>
+    {%- endif %}
+  </main>

@@ -225,8 +225,10 @@
     // 古い(細くて薄い)ほうから描いて、新しい線が上に来るようにする
     for (let b = COLD - 1; b >= 0; b--) {
       const age = (b + 0.5) / COLD;                     // 0 = さっき描いた, 1 = ちょうど1周前
-      g.strokeStyle = `rgba(242,242,240,${(1 - 0.85 * age).toFixed(3)})`;
-      g.lineWidth = (1.5 - 0.9 * age) * lw;
+      // 薄く細くなるのは後半だけ(age の2乗)。下限は 不透明度 .5・太さ 1.0
+      const fade = age * age;
+      g.strokeStyle = `rgba(242,242,240,${(1 - 0.5 * fade).toFixed(3)})`;
+      g.lineWidth = (1.5 - 0.5 * fade) * lw;
       g.stroke(cold[b]);
     }
     for (let b = WARM - 1; b >= 0; b--) {

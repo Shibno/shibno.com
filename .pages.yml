@@ -1,0 +1,87 @@
+# Pages CMS の設定。https://app.pagescms.org でこのリポジトリを開くと、ここに書いた項目が編集画面になる
+content:
+  - name: posts
+    label: ブログ
+    type: collection
+    path: src/blog/posts
+    # ファイル名 = 記事の URL。例:2026-12-05-1530.md → shibno.com/blog/2026-12-05-1530/
+    filename: "{year}-{month}-{day}-{hour}{minute}.md"
+    view:
+      fields: [title, date]
+      primary: title
+      sort: [date]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: タイトル
+        type: string
+        required: true
+      - name: date
+        label: 日付
+        type: date
+        options:
+          format: yyyy-MM-dd
+      - name: summary
+        label: 一覧に出す一行の説明(なくてもいい)
+        type: string
+      - name: body
+        label: 本文
+        type: rich-text
+
+  - name: home
+    label: トップページ
+    type: file
+    path: src/index.md
+    fields:
+      - name: description
+        label: 検索結果に出る説明
+        type: string
+      - name: intro
+        label: 名前の下の紹介文
+        type: text
+      - name: cube_title
+        label: 立方体の見出し
+        type: string
+      - name: cube_text
+        label: 立方体の説明
+        type: text
+      - name: cube_link
+        label: 立方体のリンクの文字
+        type: string
+      - name: blog_note
+        label: ブログの横の小さい文字
+        type: string
+      - name: blog_desc
+        label: ブログの説明
+        type: text
+      - name: works_desc
+        label: 作ったものの説明
+        type: text
+
+  - name: works
+    label: 作ったもの一覧
+    type: file
+    path: src/_data/works.json
+    fields:
+      - name: lead
+        label: ページの最初の一文
+        type: text
+      - name: items
+        label: 作品
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: 名前
+            type: string
+          - name: url
+            label: リンク先(例 /works/fourier-wombat/)
+            type: string
+          - name: date
+            label: 時期(例 2026.12)
+            type: string
+          - name: description
+            label: 説明
+            type: text
