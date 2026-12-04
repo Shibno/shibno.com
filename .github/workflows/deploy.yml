@@ -19,10 +19,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          # 手元と同じ版にそろえる(違うと package-lock.json の読み方がずれて npm ci が失敗する)
+          node-version: 26
           cache: npm
       - run: npm ci
       - run: npm run build
