@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>立方体と2つの正四面体｜Shibno</title>
+<meta name="description" content="立方体の24個の回転と、その中の2つの正四面体。回転が対角線4本の置換(S₄)と偶奇にどう対応するかを、動かして見る。">
+<script>
+  // ?embed が付いていたら「埋め込み用」(トップページの小窓)。図だけを出して、操作はさせない
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  /* 色はサイト共通(style.css)の --bg / --fg / --sub / --line / --line-strong を使う */
+  .work { --ng: #e07a7a; font-size: 14px; line-height: 1.6; letter-spacing: .02em; }
+  #view { position: sticky; top: 0; z-index: 5; height: 52svh; min-height: 300px; background: var(--bg);
+    border-bottom: 1px solid var(--line); }
+  #view canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #overlay { position: absolute; left: 16px; top: 12px; right: 16px; pointer-events: none;
+    font-size: 12px; color: var(--sub); text-shadow: 0 0 4px #000, 0 0 4px #000; }
+  #overlay b { font-size: 13px; font-weight: 400; color: var(--fg); }
+  #viewBtns { position: absolute; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  #panel { padding: 28px 20px 48px; max-width: 760px; margin: 0 auto; }
+  @media (min-width: 960px) {
+    .frame { height: 100vh; }
+    .work { display: flex; flex: 1 1 auto; min-height: 0; }
+    #view { position: relative; flex: 1 1 auto; height: auto; border-bottom: 0; border-right: 1px solid var(--line); }
+    #panel { flex: 0 0 440px; overflow-y: auto; margin: 0; }
+  }
+  #panel h1 { font-family: var(--display); font-style: italic; font-weight: 300; font-size: 32px; line-height: 1.2; margin: 0 0 6px; }
+  .sub { color: var(--sub); font-size: 12px; margin: 0 0 14px; }
+  #panel h2 { font-size: 14px; font-weight: 400; margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
+  .row > .lab { color: var(--sub); font-size: 12px; min-width: 2.6em; }
+  button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: transparent; color: var(--fg);
+    border-radius: 0; padding: 6px 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:hover { border-color: var(--line-strong); }
+  button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  button.primary { border-color: var(--line-strong); }
+  button.small { font-size: 12px; padding: 4px 8px; background: rgba(0,0,0,.7); }
+  button.small.on { background: var(--fg); color: var(--bg); }
+  .typeBtn { text-align: left; width: 100%; }
+  .typeBtn .cnt { color: inherit; opacity: .6; font-size: 12px; }
+  .dot { display: inline-block; width: .7em; height: .7em; border-radius: 50%; border: 1px solid var(--fg); vertical-align: -0.02em; margin-right: 4px; }
+  .dot.fill { background: var(--fg); }
+  .dot.grey { border-color: var(--sub); background: var(--sub); }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; font-size: 13px; }
+  input[type=checkbox] { accent-color: var(--fg); }
+  .conv { border: 1px solid var(--line); padding: 8px 12px; font-size: 12.5px; color: var(--sub); }
+  .conv b { color: var(--fg); font-weight: 400; }
+  #result { border: 1px solid var(--line); padding: 12px 14px; margin-top: 10px; }
+  #result .desc { font-weight: 400; }
+  .kv { display: grid; grid-template-columns: 7.5em 1fr; gap: 6px 8px; align-items: center; margin-top: 8px; }
+  .kv > div:nth-child(odd) { color: var(--sub); font-size: 12px; }
+  .paren { display: inline-grid; text-align: center; padding: 2px 8px; border-left: 1px solid var(--line-strong); border-right: 1px solid var(--line-strong);
+    border-radius: 12px / 50%; font-variant-numeric: tabular-nums; column-gap: 2px; }
+  .perm { grid-template-columns: repeat(4, 1.7em); }
+  .mat { grid-template-columns: repeat(3, 2em); font-size: 13px; }
+  .cyc { font-family: var(--display); font-size: 22px; letter-spacing: .04em; }
+  .tag { display: inline-block; padding: 0 8px; font-size: 12px; border: 1px solid var(--line-strong); }
+  .tag.even { color: var(--fg); }
+  .tag.odd { color: var(--sub); border-style: dashed; }
+  .tag.toA { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .tag.toB { color: var(--sub); border-color: var(--sub); }
+  .ok { color: var(--fg); }
+  .ng { color: var(--ng); }
+  .muted { color: var(--sub); font-size: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 10px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left; white-space: nowrap; }
+  th { color: var(--sub); font-weight: 300; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: rgba(242,242,240,.05); }
+  tr.cur { background: rgba(242,242,240,.12) !important; }
+  .tblwrap { overflow-x: auto; }
+  #summary { margin-top: 10px; padding: 10px 12px; display: none; }
+  #summary.good { display: block; border: 1px solid var(--line-strong); }
+  #summary.bad { display: block; border: 1px solid var(--ng); }
+  #summary b { font-weight: 400; }
+  #checks { font-size: 12px; margin: 6px 0 0; padding-left: 1.2em; color: var(--sub); }
+  #fatal { display: none; color: var(--ng); border: 1px solid var(--ng); padding: 8px 10px; margin: 8px 0; white-space: pre-wrap; font-size: 12px; }
+  ul.legend { margin: 4px 0; padding-left: 1.2em; font-size: 12.5px; color: var(--sub); }
+  .panel-foot { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--sub); }
+
+  /* ---- 埋め込み用(?embed):図だけ。トップページの小窓で使う ---- */
+  .embed body { padding: 0; background: transparent; }
+  .embed .frame { border: 0; min-height: 0; height: 100vh; }
+  .embed .top, .embed #panel, .embed #viewBtns, .embed #ovSub { display: none; }
+  .embed #view { position: relative; height: 100vh; min-height: 0; border: 0; }
+  .embed #view canvas { touch-action: auto; }
+  .embed #overlay { left: 0; right: 0; top: auto; bottom: 6px; text-align: center; font-size: 11px; }
+  .embed #overlay b { font-size: 11px; color: var(--sub); }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="frame">
+
+<header class="top">
+  <a class="mark" href="../../index.html">Shibno</a>
+  <nav aria-label="サイト内">
+    <a href="../../blog/index.html">ブログ</a>
+    <a aria-current="page" href="../index.html">作ったもの</a>
+  </nav>
+</header>
+
+<main class="work">
+<div id="view">
+  <div id="overlay"><b id="ovTitle">立方体と2つの正四面体</b><div id="ovSub">ドラッグで視点を回せます(2本指で拡大縮小)</div></div>
+  <div id="viewBtns"><button class="small" id="btnAuto">自動再生</button><button class="small" id="btnHome">元の位置へ</button><button class="small" id="btnCam">視点をリセット</button></div>
+</div>
+
+<div id="panel">
+  <h1>Cube &amp; Tetrahedra</h1>
+  <div class="sub" style="color:var(--fg);font-size:14px;margin-bottom:4px">立方体の24個の回転と2つの正四面体</div>
+  <div class="sub">志賀浩二『群論への30講』第7講 図18(正6面体の中に正4面体を入れる図)を動かして見る</div>
+  <div id="fatal"></div>
+
+  <h2>回転を選ぶ</h2>
+  <div id="typeRow" style="display:grid;gap:6px"></div>
+  <div class="row" id="axisRow"></div>
+  <div class="row" id="angleRow"></div>
+  <div class="row"><button id="btnReplay">もう一度再生</button></div>
+
+  <h2>この回転で何が起きたか</h2>
+  <div class="conv"><b>規約:</b>置換 σ は「<b>番号 i の対角線が、番号 σ(i) の対角線の位置に移る</b>」と読む。
+    画面では、白い丸の番号 i(図形と一緒に動く)が、灰色の番号 σ(i)(空間に固定された「位置」)の所に来る。</div>
+  <div id="result"><span class="muted">上のボタンで回転を選ぶと、ここに結果が出ます。</span></div>
+
+  <h2>全24回転を順に再生</h2>
+  <div class="row"><button class="primary" id="btnAll">全24回転を順に再生</button><button id="btnStop">停止</button><span id="progress" class="muted"></span></div>
+  <div id="summary"></div>
+  <div class="tblwrap"><table id="log"><thead><tr><th>#</th><th>種類</th><th>軸</th><th>角度</th><th>巡回記法</th><th>偶奇</th><th>Aの行き先</th><th>頂点一致</th></tr></thead><tbody></tbody></table></div>
+  <div class="muted">表の行をタップすると、その回転をもう一度再生します。</div>
+
+  <h2>表示</h2>
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="chkA" checked> 正四面体A(白)</label>
+    <label class="chk"><input type="checkbox" id="chkB" checked> 正四面体B(灰)</label>
+    <label class="chk"><input type="checkbox" id="chkPos" checked> 位置番号</label>
+  </div>
+
+  <h2>図の見方</h2>
+  <ul class="legend">
+    <li>暗い灰色の細い線:立方体(頂点 (±1, ±1, ±1))</li>
+    <li><span class="dot fill"></span>正四面体A(白い線):<i>xyz</i> = +1 の4頂点 (1,1,1), (1,−1,−1), (−1,1,−1), (−1,−1,1)</li>
+    <li><span class="dot grey"></span>正四面体B(灰色の線):<i>xyz</i> = −1 の4頂点</li>
+    <li id="legendDiag"></li>
+    <li>灰色の小さな番号:空間に固定された「対角線の位置」の番号(回転しても動かない)</li>
+    <li>点線:回転軸。軸の先の矢印は回転の向き(矢印の先から見て反時計回り=右ねじの向き)</li>
+    <li>開いてしばらくは、24個の回転を順に自動で再生し続けます。ボタンで回転を選ぶと止まります(「自動再生」で再開)。OS の「視差効果を減らす/動きを減らす」がオンのときは自動再生せず、回転も一瞬で切り替えます。</li>
+  </ul>
+
+  <h2>起動時の検証(回転行列から計算)</h2>
+  <ul id="checks"></ul>
+  <div class="muted">置換・偶奇・Aの行き先は、すべて回転行列を頂点座標に作用させて計算しています(手書きの表はありません)。詳細はブラウザのコンソールにも出力しています。</div>
+  <div class="panel-foot">© 2026 Shibno ・ <a href="../index.html">作ったもの一覧へ</a></div>
+</div>
+</main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const fatalBox = document.getElementById('fatal');
+function fatal(msg) { fatalBox.style.display = 'block'; fatalBox.textContent += msg + '\n'; console.error(msg); }
+window.addEventListener('error', e => fatal('エラー: ' + e.message));
+
+/* ============================================================
+   1. 数学部分(three.js に依存しない、整数による厳密計算)
+   ============================================================ */
+const fmtNum = n => (n < 0 ? '−' + (-n) : String(n));
+const fmtVec = v => '(' + v.map(fmtNum).join(', ') + ')';
+const key = v => v.join(',');
+const mul = (M, v) => M.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+const matMul = (P, Q) => P.map(r => [0, 1, 2].map(j => r[0] * Q[0][j] + r[1] * Q[1][j] + r[2] * Q[2][j]));
+const transpose = M => [0, 1, 2].map(i => [0, 1, 2].map(j => M[j][i]));
+const det3 = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1])
+                - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
+                + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+
+const CUBE_V = [];
+for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) CUBE_V.push([x, y, z]);
+const CUBE_SET = new Set(CUBE_V.map(key));
+// 正四面体A(xyz = +1)。対角線 i は A_V[i-1] と その反対の頂点 B_V[i-1] = −A_V[i-1] を結ぶ
+const A_V = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]];
+const B_V = A_V.map(v => v.map(c => -c));
+const A_SET = new Set(A_V.map(key));
+const B_SET = new Set(B_V.map(key));
+// サイトは黒地に白線なので、対角線は色ではなく番号で見分ける
+const FG = '#f2f2f0', SUB = '#8d8d8a';
+
+// 軸ベクトル axis のまわりに deg 度(右ねじの向き)回す回転行列(Rodrigues の公式)。
+// 立方体の回転なので成分は 0, ±1 のはず:その誤差を確認してから整数に丸める。
+function rotationMatrix(axis, deg) {
+  if (!axis || deg === 0) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const len = Math.hypot(...axis);
+  const [x, y, z] = axis.map(c => c / len);
+  const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), C = 1 - c;
+  const R = [
+    [c + x * x * C,     x * y * C - z * s, x * z * C + y * s],
+    [y * x * C + z * s, c + y * y * C,     y * z * C - x * s],
+    [z * x * C - y * s, z * y * C + x * s, c + z * z * C],
+  ];
+  return R.map(row => row.map(m => {
+    const r = Math.round(m);
+    if (Math.abs(m - r) > 1e-9) throw new Error(`回転行列の成分が整数にならない: axis=${axis}, deg=${deg}, m=${m}`);
+    return r === 0 ? 0 : r; // −0 を 0 に
+  }));
+}
+
+const TYPES = [
+  { id: 1, name: '恒等変換', count: 1 },
+  { id: 2, name: '面の中心を通る軸のまわりの 90°・270°', count: 6 },
+  { id: 3, name: '面の中心を通る軸のまわりの 180°', count: 3 },
+  { id: 4, name: '頂点を通る軸(対角線)のまわりの 120°・240°', count: 8 },
+  { id: 5, name: '辺の中点を通る軸のまわりの 180°', count: 6 },
+];
+const FACE_AXES = [
+  { key: 'x', label: 'x軸', dir: [1, 0, 0] },
+  { key: 'y', label: 'y軸', dir: [0, 1, 0] },
+  { key: 'z', label: 'z軸', dir: [0, 0, 1] },
+];
+const VERT_AXES = A_V.map((v, i) => ({ key: 'd' + (i + 1), label: '対角線' + (i + 1), dir: v, diag: i }));
+const EDGE_AXES = [[1, 1, 0], [1, -1, 0], [1, 0, 1], [1, 0, -1], [0, 1, 1], [0, 1, -1]]
+  .map(d => ({ key: 'e' + key(d), label: fmtVec(d), dir: d }));
+const TYPE_AXES = { 1: [{ key: 'none', label: '(軸なし)', dir: null }], 2: FACE_AXES, 3: FACE_AXES, 4: VERT_AXES, 5: EDGE_AXES };
+const TYPE_ANGLES = { 1: [0], 2: [90, 270], 3: [180], 4: [120, 240], 5: [180] };
+
+function describe(rot) {
+  const a = rot.axisInfo, neg = a.dir ? fmtVec(a.dir.map(c => -c)) : '';
+  switch (rot.type) {
+    case 1: return '恒等変換 e(何も動かさない)';
+    case 2: case 3: return `${a.label}(面の中心 ${fmtVec(a.dir)} と ${neg} を通る軸)のまわりに ${rot.deg}°`;
+    case 4: return `${a.label}(頂点 ${fmtVec(a.dir)} と ${neg} を通る軸)のまわりに ${rot.deg}°`;
+    case 5: return `辺の中点 ${fmtVec(a.dir)} と ${neg} を通る軸のまわりに ${rot.deg}°`;
+  }
+}
+
+function cycleDecomp(sigma) { // sigma[i-1] = σ(i)。固定点も長さ1の巡回として含める
+  const seen = new Set(), cycles = [];
+  for (let i = 1; i <= sigma.length; i++) {
+    if (seen.has(i)) continue;
+    const c = [i]; seen.add(i);
+    let j = sigma[i - 1];
+    while (j !== i) { c.push(j); seen.add(j); j = sigma[j - 1]; }
+    cycles.push(c);
+  }
+  return cycles;
+}
+const cycleString = cycles => {
+  const nt = cycles.filter(c => c.length > 1);
+  return nt.length ? nt.map(c => '(' + c.join(' ') + ')').join('') : 'e';
+};
+
+// 回転行列を実際に頂点に作用させて、対角線の置換・偶奇・A の行き先を求める
+function analyze(M) {
+  const sigma = A_V.map(a => {
+    const w = key(mul(M, a));
+    const j = A_V.findIndex((v, k) => key(v) === w || key(B_V[k]) === w);
+    if (j < 0) throw new Error('対角線の端点が頂点に移らない');
+    return j + 1;
+  });
+  const cycles = cycleDecomp(sigma);
+  const transpositions = sigma.length - cycles.length; // 互換の個数(の偶奇が置換の偶奇)
+  const parity = transpositions % 2 === 0 ? 'even' : 'odd';
+  const imgA = A_V.map(a => key(mul(M, a)));
+  const aTo = imgA.every(k => A_SET.has(k)) ? 'A' : imgA.every(k => B_SET.has(k)) ? 'B' : 'mixed';
+  return { sigma, cycles, cycleStr: cycleString(cycles), transpositions, parity, aTo };
+}
+
+const ROTS = [];
+for (const t of TYPES)
+  for (const ax of TYPE_AXES[t.id])
+    for (const deg of TYPE_ANGLES[t.id]) {
+      const M = rotationMatrix(ax.dir, deg);
+      const rot = { idx: ROTS.length, type: t.id, axisInfo: ax, deg, M };
+      rot.desc = describe(rot);
+      rot.an = analyze(M);
+      ROTS.push(rot);
+    }
+
+/* ---- 検証(assert) ---- */
+const checkResults = [];
+function check(label, ok, detail = '') {
+  checkResults.push({ label, ok, detail });
+  console.log(`${ok ? '✓' : '✗'} ${label}${detail ? ' — ' + detail : ''}`);
+  console.assert(ok, label);
+  if (!ok) throw new Error('検証失敗: ' + label + (detail ? ' (' + detail + ')' : ''));
+}
+function runMathChecks() {
+  console.log('%c立方体の回転群の検証', 'font-weight:bold;font-size:14px');
+  check('回転はちょうど24個', ROTS.length === 24, `${ROTS.length}個`);
+  const I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  check('すべて直交行列で行列式 +1(=回転)', ROTS.every(r => key(matMul(transpose(r.M), r.M).flat()) === key(I.flat()) && det3(r.M) === 1));
+  check('すべて立方体の8頂点を8頂点に(全単射で)移す', ROTS.every(r => {
+    const img = new Set(CUBE_V.map(v => key(mul(r.M, v))));
+    return img.size === 8 && [...img].every(k => CUBE_SET.has(k));
+  }));
+  const mats = new Set(ROTS.map(r => key(r.M.flat())));
+  check('24個の回転行列はすべて相異なる', mats.size === 24, `相異なるもの ${mats.size}個`);
+  const counts = TYPES.map(t => ROTS.filter(r => r.type === t.id).length);
+  check('種類ごとの個数が 1, 6, 3, 8, 6', key(counts) === '1,6,3,8,6', counts.join(', '));
+  // 群として閉じている(積がまた24個の中にある)
+  check('24個は積について閉じている(群をなす)', ROTS.every(p => ROTS.every(q => mats.has(key(matMul(p.M, q.M).flat())))));
+  const perms = new Set(ROTS.map(r => key(r.an.sigma)));
+  check('対角線の置換24個はすべて相異なる(4次対称群 S₄ の24個の元と1対1)', perms.size === 24, `相異なる置換 ${perms.size}個`);
+  const even = ROTS.filter(r => r.an.parity === 'even'), odd = ROTS.filter(r => r.an.parity === 'odd');
+  check('偶置換はちょうど12個', even.length === 12, `${even.length}個`);
+  check('奇置換はちょうど12個', odd.length === 12, `${odd.length}個`);
+  check('偶置換の12個では、すべて A の頂点集合が A に移る', even.every(r => r.an.aTo === 'A'),
+    `A→A: ${even.filter(r => r.an.aTo === 'A').length}/12`);
+  check('奇置換の12個では、すべて A の頂点集合が B に移る', odd.every(r => r.an.aTo === 'B'),
+    `A→B: ${odd.filter(r => r.an.aTo === 'B').length}/12`);
+  console.table(ROTS.map(r => ({
+    '#': r.idx + 1, 回転: r.desc, 'σ(1..4)': r.an.sigma.join(' '), 巡回記法: r.an.cycleStr,
+    偶奇: r.an.parity === 'even' ? '偶' : '奇', Aの行き先: r.an.aTo,
+  })));
+}
+function runThreeCheck() {
+  // three.js の「軸・角度」回転(アニメーションに使うもの)が、整数行列と一致すること
+  let maxErr = 0;
+  const ok = ROTS.every(r => {
+    const q = new THREE.Quaternion();
+    if (r.axisInfo.dir) q.setFromAxisAngle(new THREE.Vector3(...r.axisInfo.dir).normalize(), THREE.MathUtils.degToRad(r.deg));
+    return CUBE_V.every(v => {
+      const p = new THREE.Vector3(...v).applyQuaternion(q), e = mul(r.M, v);
+      const err = Math.max(Math.abs(p.x - e[0]), Math.abs(p.y - e[1]), Math.abs(p.z - e[2]));
+      maxErr = Math.max(maxErr, err);
+      return err < 1e-9;
+    });
+  });
+  check('アニメーションで使う軸・角度の回転(three.js)が、回転行列と一致', ok, `最大誤差 ${maxErr.toExponential(1)}`);
+}
+
+/* ============================================================
+   2. three.js のシーン
+   ============================================================ */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+view.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+const CAM_DIR = new THREE.Vector3(1.25, 0.6, 2.3).normalize();
+camera.position.copy(CAM_DIR).multiplyScalar(8);
+scene.add(camera);
+scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6);
+dl.position.set(2, 3, 4);
+camera.add(dl);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+// OS の「動きを減らす」設定。オンなら自動再生せず、回転も一瞬で切り替える
+const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = reduceMQ.matches;
+const EMBED = document.documentElement.classList.contains('embed');
+controls.enableDamping = !reduced;
+if (EMBED) controls.enabled = false; // 埋め込みでは触らせない(スマホでページのスクロールを邪魔しないため)
+controls.enablePan = false;
+controls.minDistance = 3.5;
+controls.maxDistance = 20;
+
+const V3 = a => new THREE.Vector3(...a);
+const Y_UP = new THREE.Vector3(0, 1, 0);
+function rod(a, b, r, color) {
+  const va = V3(a), vb = V3(b), dir = vb.clone().sub(va);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), 14, 1),
+    new THREE.MeshLambertMaterial({ color }));
+  mesh.position.copy(va).add(vb).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(Y_UP, dir.normalize());
+  return mesh;
+}
+function labelSprite(text, { bg = null, fg = '#fff', ring = null, scale = 0.3, font = 'bold 76px sans-serif', order = 20 } = {}) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  if (bg) { g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.fill(); g.lineWidth = 4; g.strokeStyle = FG; g.stroke(); }
+  if (ring) { g.lineWidth = 6; g.strokeStyle = ring; g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.stroke(); }
+  g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 69);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true }));
+  sp.scale.set(scale, scale, 1); sp.renderOrder = order;
+  return sp;
+}
+
+// 回転する図形一式
+const group = new THREE.Group();
+scene.add(group);
+
+// 立方体の辺(細い灰色の線)
+group.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2)),
+  new THREE.LineBasicMaterial({ color: 0x5c5c5a })));
+
+// A は白い太めの線、B は灰色の細い線。面はごく薄く塗って「中身のある立体」に見せる
+function tetra(verts, color, radius, opacity) {
+  const g = new THREE.Group();
+  const pos = [];
+  for (const [i, j, k] of [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]]) pos.push(...verts[i], ...verts[j], ...verts[k]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })));
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) g.add(rod(verts[i], verts[j], radius, color));
+  return g;
+}
+const tetraA = tetra(A_V, 0xf2f2f0, 0.018, 0.07);
+const tetraB = tetra(B_V, 0x8d8d8a, 0.011, 0.04);
+group.add(tetraA, tetraB);
+
+// 4本の対角線と番号ラベル(両端)
+A_V.forEach((a, i) => {
+  group.add(rod(a, B_V[i], 0.007, 0x4a4a48));
+  for (const end of [a, B_V[i]]) {
+    const s = labelSprite(String(i + 1), { bg: '#000', fg: FG, scale: 0.28, font: '300 70px serif' });
+    s.position.copy(V3(end).multiplyScalar(1.2));
+    group.add(s);
+  }
+});
+
+// 空間に固定された「位置番号」(灰色)
+const posLabels = new THREE.Group();
+scene.add(posLabels);
+A_V.forEach((a, i) => {
+  for (const end of [a, B_V[i]]) {
+    const s = labelSprite(String(i + 1), { fg: SUB, ring: '#3a3a39', scale: 0.22, font: '300 60px serif', order: 15 });
+    s.position.copy(V3(end).multiplyScalar(1.48));
+    posLabels.add(s);
+  }
+});
+
+// 座標軸の目印(空間に固定)
+for (const [d, name] of [[[1, 0, 0], 'x'], [[0, 1, 0], 'y'], [[0, 0, 1], 'z']]) {
+  const geo = new THREE.BufferGeometry().setFromPoints([V3(d).multiplyScalar(1.0), V3(d).multiplyScalar(1.55)]);
+  scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x3a3a39 })));
+  const s = labelSprite(name, { fg: '#5c5c5a', scale: 0.22, font: 'italic 70px serif', order: 14 });
+  s.position.copy(V3(d).multiplyScalar(1.7));
+  scene.add(s);
+}
+
+// 回転軸の表示(点線+回転の向きの矢印)
+const axisViz = new THREE.Group();
+scene.add(axisViz);
+function clearAxis() {
+  for (const o of [...axisViz.children]) { axisViz.remove(o); o.geometry?.dispose(); o.material?.dispose(); }
+}
+function showAxis(rot) {
+  clearAxis();
+  if (!rot.axisInfo.dir) return;
+  const u = V3(rot.axisInfo.dir).normalize();
+  const L = 2.55;
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([u.clone().multiplyScalar(-L), u.clone().multiplyScalar(L)]);
+  const line = new THREE.Line(lineGeo, new THREE.LineDashedMaterial({ color: 0x8d8d8a, dashSize: 0.06, gapSize: 0.08 }));
+  line.computeLineDistances();
+  axisViz.add(line);
+  // 軸の + 側の先に、右ねじの向きを示す円弧の矢印
+  const h = 2.35, r = 0.24, end = Math.PI * 1.55;
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), u);
+  const pts = [];
+  for (let k = 0; k <= 40; k++) { const p = end * k / 40; pts.push(new THREE.Vector3(r * Math.cos(p), r * Math.sin(p), h).applyQuaternion(q)); }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.008, 8, false),
+    new THREE.MeshBasicMaterial({ color: 0xbdbdba }));
+  axisViz.add(tube);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 14), new THREE.MeshBasicMaterial({ color: 0xbdbdba }));
+  cone.position.copy(new THREE.Vector3(r * Math.cos(end), r * Math.sin(end), h).applyQuaternion(q));
+  cone.quaternion.setFromUnitVectors(Y_UP, new THREE.Vector3(-Math.sin(end), Math.cos(end), 0).applyQuaternion(q));
+  axisViz.add(cone);
+}
+
+function fitCamera() {
+  const vf = THREE.MathUtils.degToRad(camera.fov) / 2;
+  const hf = Math.atan(Math.tan(vf) * camera.aspect);
+  const d = 2.85 / Math.sin(Math.min(vf, hf));
+  camera.position.copy(CAM_DIR).multiplyScalar(d);
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+let fitted = false;
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  if (!fitted) { fitCamera(); fitted = true; }
+}
+new ResizeObserver(resize).observe(view);
+resize();
+// 描画は、図が画面に見えていてタブも開いているときだけ回す(電池と CPU の節約)
+let onScreen = true;
+let waiters = [];
+const visible = () => onScreen && !document.hidden;
+const waitVisible = () => visible() ? Promise.resolve() : new Promise(r => waiters.push(r));
+function frame() { controls.update(); renderer.render(scene, camera); }
+function updateLoop() {
+  renderer.setAnimationLoop(visible() ? frame : null);
+  if (visible()) { const w = waiters; waiters = []; w.forEach(r => r()); }
+}
+new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; updateLoop(); }).observe(view);
+document.addEventListener('visibilitychange', updateLoop);
+updateLoop();
+
+/* ============================================================
+   3. アニメーション
+   ============================================================ */
+let animToken = 0;
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+function tween(ms, fn) {
+  const my = animToken;
+  if (reduced) { fn(1); return Promise.resolve(my === animToken); } // 動きを減らす:途中を飛ばして最後の形だけ
+  return new Promise(res => {
+    const t0 = performance.now();
+    function step(now) {
+      if (my !== animToken) return res(false);
+      const t = Math.min(1, (now - t0) / ms);
+      fn(ease(t));
+      if (t < 1) requestAnimationFrame(step); else res(true);
+    }
+    requestAnimationFrame(step);
+  });
+}
+const IDQ = new THREE.Quaternion();
+
+// 再生終了時の検証:group の変換を8頂点に作用させ、元の頂点に(丸めて)重なるか
+function measureSnap(rot) {
+  group.updateMatrix();
+  let maxErr = 0, ok = true;
+  const img = new Set();
+  for (const v of CUBE_V) {
+    const p = V3(v).applyMatrix4(group.matrix);
+    const r = [p.x, p.y, p.z].map(c => { const k = Math.round(c); return k === 0 ? 0 : k; });
+    maxErr = Math.max(maxErr, Math.abs(p.x - r[0]), Math.abs(p.y - r[1]), Math.abs(p.z - r[2]));
+    if (key(r) !== key(mul(rot.M, v))) ok = false;
+    img.add(key(r));
+  }
+  ok = ok && maxErr < 1e-6 && img.size === 8 && [...img].every(k => CUBE_SET.has(k));
+  return { ok, maxErr };
+}
+
+// slow = true は自動再生用。眺めるための速さなので、ボタンで選んだとき(slow = false)の約3倍ゆっくり
+async function playRotation(rot, slow = false) {
+  const my = ++animToken;
+  const k = slow ? 3 : 1;
+  showAxis(rot);
+  setOverlay(rot, '回転中…');
+  renderPending(rot);
+  // 前の回転の位置から元の位置へ戻す
+  if (Math.abs(group.quaternion.dot(IDQ)) < 1 - 1e-12) {
+    const q0 = group.quaternion.clone();
+    if (!(await tween(450 * k, e => group.quaternion.slerpQuaternions(q0, IDQ, e)))) return null;
+  }
+  group.quaternion.identity();
+  if (my !== animToken) return null;
+  if (rot.axisInfo.dir) {
+    const u = V3(rot.axisInfo.dir).normalize();
+    const total = THREE.MathUtils.degToRad(rot.deg);
+    const ms = (1000 + rot.deg / 360 * 1000) * k; // 通常 90°→1.25秒 … 270°→1.75秒(自動再生はその3倍)
+    if (!(await tween(ms, e => group.quaternion.setFromAxisAngle(u, total * e)))) return null;
+  } else {
+    if (!(await tween(900 * k, () => {}))) return null; // 恒等変換:何も動かない
+  }
+  // 再生直後(浮動小数のまま)の位置を測る → 丸めて元の頂点に一致するか
+  const snap = measureSnap(rot);
+  // 正確な整数行列に合わせる
+  const m4 = new THREE.Matrix4().set(
+    rot.M[0][0], rot.M[0][1], rot.M[0][2], 0,
+    rot.M[1][0], rot.M[1][1], rot.M[1][2], 0,
+    rot.M[2][0], rot.M[2][1], rot.M[2][2], 0, 0, 0, 0, 1);
+  group.quaternion.setFromRotationMatrix(m4);
+  console.log(`#${rot.idx + 1} ${rot.desc}: σ=${rot.an.cycleStr}, ${rot.an.parity === 'even' ? '偶' : '奇'}置換, A→${rot.an.aTo}, 頂点一致=${snap.ok} (最大誤差 ${snap.maxErr.toExponential(1)})`);
+  if (!snap.ok) fatal(`再生終了時に頂点が元の位置に重ならない: ${rot.desc}`);
+  setOverlay(rot, '');
+  renderResult(rot, snap);
+  return { rot, snap };
+}
+
+/* ============================================================
+   4. UI
+   ============================================================ */
+const $ = id => document.getElementById(id);
+let cur = { type: 1, axis: 0, deg: 0 };
+const findRot = (type, axisIdx, deg) => ROTS.find(r => r.type === type && r.axisInfo.key === TYPE_AXES[type][axisIdx].key && r.deg === deg);
+
+function axisLabelHTML(a) {
+  return a.label;
+}
+function renderControls() {
+  $('typeRow').innerHTML = '';
+  TYPES.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'typeBtn' + (cur.type === t.id ? ' on' : '');
+    b.innerHTML = `${t.id}. ${t.name} <span class="cnt">(${t.count}個)</span>`;
+    b.onclick = () => { stopAll(); cur = { type: t.id, axis: 0, deg: TYPE_ANGLES[t.id][0] }; renderControls(); play(); };
+    $('typeRow').appendChild(b);
+  });
+  const ar = $('axisRow'); ar.innerHTML = '<span class="lab">軸</span>';
+  if (cur.type === 1) ar.innerHTML += '<span class="muted">恒等変換には軸はありません</span>';
+  else TYPE_AXES[cur.type].forEach((a, i) => {
+    const b = document.createElement('button');
+    b.className = cur.axis === i ? 'on' : '';
+    b.innerHTML = axisLabelHTML(a);
+    b.onclick = () => { stopAll(); cur.axis = i; renderControls(); play(); };
+    ar.appendChild(b);
+  });
+  const gr = $('angleRow'); gr.innerHTML = '<span class="lab">角度</span>';
+  TYPE_ANGLES[cur.type].forEach(d => {
+    const b = document.createElement('button');
+    b.className = cur.deg === d ? 'on' : '';
+    b.textContent = d + '°';
+    b.onclick = () => { stopAll(); cur.deg = d; renderControls(); play(); };
+    gr.appendChild(b);
+  });
+}
+function setFromRot(rot) {
+  cur = { type: rot.type, axis: TYPE_AXES[rot.type].findIndex(a => a.key === rot.axisInfo.key), deg: rot.deg };
+  renderControls();
+}
+function play() { return playRotation(findRot(cur.type, cur.axis, cur.deg)); }
+
+function setOverlay(rot, extra) {
+  if (EMBED) { $('ovTitle').textContent = `σ = ${rot.an.cycleStr}　A → ${rot.an.aTo}`; return; } // 小窓では短く
+  $('ovTitle').textContent = `#${rot.idx + 1}  ${rot.desc}`;
+  $('ovSub').textContent = extra || (`σ = ${rot.an.cycleStr}(${rot.an.parity === 'even' ? '偶' : '奇'}置換)・ A は ${rot.an.aTo === 'A' ? '自分自身に重なった' : 'B の位置に移った'}`);
+}
+
+const numHTML = n => `<span>${n}</span>`;
+function permHTML(sigma) {
+  return `<span class="paren perm">${[1, 2, 3, 4].map(numHTML).join('')}${sigma.map(numHTML).join('')}</span>`;
+}
+function cycleHTML(cycles) {
+  const nt = cycles.filter(c => c.length > 1);
+  if (!nt.length) return 'e<span class="muted">(恒等置換:どの対角線も動かない)</span>';
+  return nt.map(c => '(' + c.map(numHTML).join(' ') + ')').join('');
+}
+function matHTML(M) {
+  return `<span class="paren mat">${M.flat().map(fmtNum).join('</span><span>').replace(/^/, '<span>')}</span></span>`;
+}
+function renderPending(rot) {
+  $('result').innerHTML = `<div class="desc">#${rot.idx + 1} ${rot.desc}</div><div class="muted" style="margin-top:6px">回転中… 終わると、対角線の入れ替わり方を表示します。</div>`;
+}
+function renderResult(rot, snap) {
+  const an = rot.an;
+  const parityTag = an.parity === 'even'
+    ? `<span class="tag even">偶置換</span> <span class="muted">(互換 ${an.transpositions} 個の積)</span>`
+    : `<span class="tag odd">奇置換</span> <span class="muted">(互換 ${an.transpositions} 個の積)</span>`;
+  const aTag = an.aTo === 'A'
+    ? `<span class="tag toA">A → A</span> 正四面体Aは自分自身に重なった`
+    : an.aTo === 'B' ? `<span class="tag toB">A → B</span> 正四面体Aは B の位置に移った` : '<span class="ng">(A も B でもない)</span>';
+  const moves = [1, 2, 3, 4].map(i => `${numHTML(i)}→${numHTML(an.sigma[i - 1])}`).join(', ');
+  $('result').innerHTML = `
+    <div class="desc">#${rot.idx + 1} ${rot.desc}</div>
+    <div class="kv">
+      <div>2行の置換記法</div><div>σ = ${permHTML(an.sigma)}</div>
+      <div>読み方</div><div style="font-size:13px">対角線 ${moves}(番号 i の対角線が番号 σ(i) の位置へ)</div>
+      <div>巡回記法</div><div class="cyc">σ = ${cycleHTML(an.cycles)}</div>
+      <div>偶奇</div><div>${parityTag}</div>
+      <div>正四面体A</div><div>${aTag}</div>
+      <div>回転行列</div><div>${matHTML(rot.M)}</div>
+      <div>頂点の一致</div><div>${snap.ok ? '<span class="ok">✓</span>' : '<span class="ng">✗</span>'}
+        <span class="muted">再生終了時の最大誤差 ${snap.maxErr.toExponential(1)} → 丸めると8頂点すべてが元の頂点の位置に${snap.ok ? '重なる' : '重ならない'}</span></div>
+    </div>`;
+  document.querySelectorAll('#log tbody tr').forEach(tr => tr.classList.toggle('cur', +tr.dataset.idx === rot.idx));
+}
+
+/* ---- 全24回転 ---- */
+let allToken = 0;
+function stopAll() { allToken++; $('progress').textContent = ''; stopAuto(); }
+
+/* ---- 自動再生:24回転を順に、間をあけて、ずっと繰り返す ---- */
+let autoOn = false, autoToken = 0, autoIdx = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function renderAutoBtn() {
+  $('btnAuto').textContent = autoOn ? '自動再生を止める' : '自動再生';
+  $('btnAuto').classList.toggle('on', autoOn);
+}
+function stopAuto() {
+  if (!autoOn) return;
+  autoOn = false; autoToken++;
+  renderAutoBtn();
+}
+async function startAuto() {
+  if (autoOn) return;
+  allToken++; $('progress').textContent = '';
+  autoOn = true; renderAutoBtn();
+  const my = ++autoToken;
+  const alive = () => autoOn && my === autoToken;
+  while (alive()) {
+    await waitVisible();               // 見えていない間は次の回転に進まない
+    if (!alive()) return;
+    const rot = ROTS[autoIdx];
+    if (!EMBED) setFromRot(rot);
+    const res = await playRotation(rot, true);
+    if (!res || !alive()) return;
+    autoIdx = (autoIdx + 1) % ROTS.length;
+    await sleep(reduced ? 4000 : 2500); // 結果を読む時間
+  }
+}
+function logRow(res) {
+  const { rot, snap } = res, an = rot.an;
+  const tr = document.createElement('tr');
+  tr.dataset.idx = rot.idx;
+  tr.innerHTML = `<td>${rot.idx + 1}</td><td>${rot.type}</td><td>${rot.type === 1 ? '—' : axisLabelHTML(rot.axisInfo)}</td><td>${rot.deg}°</td>
+    <td>${an.cycleStr}</td><td><span class="tag ${an.parity}">${an.parity === 'even' ? '偶' : '奇'}</span></td>
+    <td><span class="tag ${an.aTo === 'A' ? 'toA' : 'toB'}">A→${an.aTo}</span></td><td>${snap.ok ? '<span class="ok">✓</span>' : '<span class="ng">✗</span>'}</td>`;
+  tr.onclick = () => { stopAll(); setFromRot(rot); playRotation(rot); };
+  $('log').querySelector('tbody').appendChild(tr);
+}
+async function playAll() {
+  const my = ++allToken;
+  $('log').querySelector('tbody').innerHTML = '';
+  $('summary').className = ''; $('summary').innerHTML = '';
+  const results = [];
+  for (const rot of ROTS) {
+    if (my !== allToken) return;
+    $('progress').textContent = `${rot.idx + 1} / 24`;
+    setFromRot(rot);
+    const res = await playRotation(rot);
+    if (!res || my !== allToken) { $('progress').textContent = '中断しました'; return; }
+    results.push(res); logRow(res);
+    await new Promise(r => setTimeout(r, 650));
+  }
+  if (my !== allToken) return;
+  $('progress').textContent = '完了';
+  const even = results.filter(r => r.rot.an.parity === 'even'), odd = results.filter(r => r.rot.an.parity === 'odd');
+  const evenA = even.filter(r => r.rot.an.aTo === 'A').length, oddB = odd.filter(r => r.rot.an.aTo === 'B').length;
+  const snapOK = results.filter(r => r.snap.ok).length;
+  const distinct = new Set(results.map(r => key(r.rot.an.sigma))).size;
+  const good = even.length === 12 && odd.length === 12 && evenA === 12 && oddB === 12 && snapOK === 24 && distinct === 24;
+  $('summary').className = good ? 'good' : 'bad';
+  $('summary').innerHTML = good
+    ? `<b>偶置換12個はすべてAをAに、奇置換12個はすべてAをBに移した。</b><br>
+       <span class="muted">再生した24回転:偶置換 ${even.length}個(A→A ${evenA}個)、奇置換 ${odd.length}個(A→B ${oddB}個)。
+       24個の置換はすべて異なり(立方体の回転群 ≅ S₄)、24回とも再生終了時に頂点が元の頂点の位置に重なった。
+       A を A に移す12個の回転は、正四面体の回転群(≅ 交代群 A₄)をなす。</span>`
+    : `<b class="ng">集計が予想と一致しません</b><br>偶置換 ${even.length}個(A→A ${evenA})、奇置換 ${odd.length}個(A→B ${oddB})、頂点一致 ${snapOK}/24、相異なる置換 ${distinct}個`;
+  console.log(`[全24回転の集計] 偶置換 ${even.length}個 → A→A ${evenA}個 / 奇置換 ${odd.length}個 → A→B ${oddB}個 / 頂点一致 ${snapOK}/24 / 相異なる置換 ${distinct}個`);
+}
+
+$('btnAll').onclick = () => { stopAuto(); playAll(); };
+$('btnAuto').onclick = () => { if (autoOn) stopAuto(); else { animToken++; startAuto(); } };
+renderAutoBtn();
+$('btnStop').onclick = () => { stopAll(); animToken++; $('progress').textContent = '停止しました'; };
+$('btnReplay').onclick = () => { stopAll(); play(); };
+$('btnHome').onclick = async () => {
+  stopAll(); const my = ++animToken; clearAxis();
+  const q0 = group.quaternion.clone();
+  await tween(450, e => group.quaternion.slerpQuaternions(q0, IDQ, e));
+  if (my === animToken) group.quaternion.identity();
+  $('ovTitle').textContent = '元の位置'; $('ovSub').textContent = '';
+};
+$('btnCam').onclick = () => fitCamera();
+$('chkB').onchange = e => { tetraB.visible = e.target.checked; };
+$('chkA').onchange = e => { tetraA.visible = e.target.checked; };
+$('chkPos').onchange = e => { posLabels.visible = e.target.checked; };
+$('legendDiag').innerHTML = '対角線 ' + [1, 2, 3, 4].map(i => `${i}: ${fmtVec(A_V[i - 1])}–${fmtVec(B_V[i - 1])}`).join('、 ') + '(白い丸の番号は図形と一緒に動く)';
+
+/* ---- 起動 ---- */
+try {
+  runMathChecks();
+  runThreeCheck();
+  console.log('%cすべての検証に成功しました', 'color:green;font-weight:bold');
+} catch (err) {
+  fatal(err.message);
+}
+$('checks').innerHTML = checkResults.map(c =>
+  `<li>${c.ok ? '<span class="ok">✓</span>' : '<span class="ng">✗</span>'} ${c.label}${c.detail ? ` <span class="muted">(${c.detail})</span>` : ''}</li>`).join('');
+renderControls();
+if (EMBED) $('ovTitle').textContent = '';
+
+// 開いたら自動再生を始める。「動きを減らす」がオンなら始めない(途中でオンにされたら止める)
+if (!reduced) startAuto();
+reduceMQ.addEventListener('change', e => {
+  reduced = e.matches;
+  controls.enableDamping = !reduced;
+  if (reduced) stopAuto();
+});
+</script>
+</body>
+</html>
