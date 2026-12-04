@@ -80,7 +80,7 @@
 (() => {
   const N = 512;               // 線の上にとる点の数(= 円の総数)
   const PERIOD = 14000;        // 1周描くのにかける時間(ミリ秒)
-  const HOLD = 2200;           // 描き終わってから次を始めるまでの間
+  const HOT = 1100;            // ペンの直後の「熱い」色が冷めて白になるまで(ミリ秒)
 
   /* ---- 1. 一筆書きの線(左向きのウォンバット)を N 個の点(複素数)にしたもの ---- */
   // 線の上に等間隔にとった 512 点。y は下向き。
@@ -194,10 +194,52 @@
     return { pts, tip: [x, y] };
   }
 
-  let trail = [], t = 0, holdUntil = 0, last = null;
-  function restart() { trail = []; t = 0; holdUntil = 0; last = null; redraw(); }
+  // trail の1点 = [x, y, 描いたときの t, 描いたときの clock]
+  // clock は「動いていた時間」の合計(ミリ秒)。画面外で止まっているあいだは進まない
+  let trail = [], t = 0, last = null, clock = 0;
+  function restart() { trail = []; t = 0; last = null; redraw(); }
 
-  function draw(showArms) {
+  const COLD = 20, WARM = 8;   // 線を古さで何段階に分けて描くか
+  const lerp = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  const RED = [255, 72, 36], ORANGE = [255, 178, 96], WHITE = [242, 242, 240];
+  // 熱いペンの色:描いた直後は赤 → だいだい → 白
+  function hotColor(f) { return f < 0.5 ? lerp(RED, ORANGE, f * 2) : lerp(ORANGE, WHITE, (f - 0.5) * 2); }
+
+  function drawTrail(lw, still) {
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    if (still) {
+      g.strokeStyle = '#f2f2f0'; g.lineWidth = 1.4 * lw;
+      g.beginPath(); trail.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+      return;
+    }
+    // 1点ずつ色を変えると重いので、古さの近い区間をまとめて1本の Path2D にする
+    const cold = Array.from({ length: COLD }, () => new Path2D());
+    const warm = Array.from({ length: WARM }, () => new Path2D());
+    for (let i = 1; i < trail.length; i++) {
+      const [x0, y0] = trail[i - 1], [x1, y1, s, c] = trail[i];
+      const heat = (clock - c) / HOT;
+      const p = heat < 1 ? warm[Math.floor(heat * WARM)]
+                         : cold[Math.min(COLD - 1, Math.floor((t - s) / N * COLD))];
+      p.moveTo(x0, y0); p.lineTo(x1, y1);
+    }
+    // 古い(細くて薄い)ほうから描いて、新しい線が上に来るようにする
+    for (let b = COLD - 1; b >= 0; b--) {
+      const age = (b + 0.5) / COLD;                     // 0 = さっき描いた, 1 = ちょうど1周前
+      g.strokeStyle = `rgba(242,242,240,${(1 - 0.85 * age).toFixed(3)})`;
+      g.lineWidth = (1.5 - 0.9 * age) * lw;
+      g.stroke(cold[b]);
+    }
+    for (let b = WARM - 1; b >= 0; b--) {
+      const f = (b + 0.5) / WARM, [r, gg, bb] = hotColor(f);
+      g.strokeStyle = `rgb(${r},${gg},${bb})`;
+      g.lineWidth = (1.9 - 0.4 * f) * lw;
+      g.shadowColor = `rgba(255,72,36,${(0.7 * (1 - f)).toFixed(3)})`; g.shadowBlur = 10 * (1 - f);
+      g.stroke(warm[b]);
+    }
+    g.shadowBlur = 0;
+  }
+
+  function draw(showArms, still = false) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     g.translate(W / 2, H / 2); g.scale(scale, scale);
@@ -211,30 +253,30 @@
       g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineTo(tip[0], tip[1]); g.stroke();
       g.fillStyle = '#f2f2f0'; g.beginPath(); g.arc(tip[0], tip[1], 1.6 * lw, 0, Math.PI * 2); g.fill();
     }
-    g.strokeStyle = '#f2f2f0'; g.lineWidth = 1.4 * lw; g.lineJoin = 'round';
-    g.beginPath(); trail.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    drawTrail(lw, still);
     countEl.textContent = `${M} circles`;
   }
 
   // 動きを減らす設定のとき/設定を変えたとき:完成した線画を、止まった状態で描く
   function drawStill() {
     trail = []; for (let s = 0; s <= N; s += 0.5) trail.push(arms(s, M).tip);
-    t = 0; draw(false);
+    t = 0; draw(false, true); trail = [];
   }
   function redraw() { if (reduced) drawStill(); else draw(true); }
 
   function frame(now) {
     if (last === null) last = now;
     const dt = Math.min(now - last, 100); last = now;
-    if (holdUntil) {
-      if (now >= holdUntil) { trail = []; t = 0; holdUntil = 0; }
-    } else {
-      const steps = dt / PERIOD * N;
-      // 速いところでも線がなめらかになるよう、細かく刻んで点を足す
-      const sub = Math.max(1, Math.ceil(steps / 0.25));
-      for (let i = 0; i < sub; i++) { t += steps / sub; const tt = Math.min(t, N); trail.push(arms(tt, M).tip); }
-      if (t >= N) { t = N; holdUntil = now + HOLD; }
-    }
+    clock += dt;
+    const steps = dt / PERIOD * N;
+    // 速いところでも線がなめらかになるよう、細かく刻んで点を足す
+    const sub = Math.max(1, Math.ceil(steps / 0.25));
+    for (let i = 0; i < sub; i++) { t += steps / sub; trail.push([...arms(t, M).tip, t, clock]); }
+    // ちょうど1周前より古い点は捨てる(そこはいま新しい線で塗りなおされている)
+    let k = 0; while (k < trail.length && trail[k][2] < t - N) k++;
+    if (k) trail.splice(0, k);
+    // t は1周 = N で元に戻るので、数が大きくなりすぎないよう N を引いておく
+    if (t >= N) { t -= N; for (const p of trail) p[2] -= N; }
     draw(true);
   }
 
