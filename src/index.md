@@ -1,7 +1,7 @@
 ---
 description: Shibnoのサイト。ブログと、作ったもの。
-intro: 音楽と数学と、ときどき作ったもの。更新は年に1回くらいです。
-cube_title: Cube & Tetrahedra
+intro: 大体Claudeです。
+cube_title: Spinning Cube & Tetrahedra
 cube_text: 立方体の24個の回転。偶置換は正四面体Aを自分自身に、奇置換は相方のBへ移す。
 cube_link: 動かして見る
 blog_note: 年1回くらい
