@@ -50,6 +50,12 @@ content:
       - name: cube_link
         label: 立方体のリンクの文字
         type: string
+      - name: nh_title
+        label: ネガティブハーモニーの見出し
+        type: string
+      - name: nh_text
+        label: ネガティブハーモニーの説明
+        type: text
       - name: blog_note
         label: ブログの横の小さい文字
         type: string
