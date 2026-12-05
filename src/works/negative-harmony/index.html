@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ネガティブハーモニーの鏡｜Shibno</title>
+<meta name="description" content="12音の円を、CとGのまんなかを通る軸で鏡に映す。n ↦ 7 − n (mod 12)。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  .page .clock { margin: 0 -28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .page .clock svg { max-width: 520px; }
+  .notes { margin: 40px 0 0; font-size: 14px; color: var(--sub); max-width: 36em; }
+  .notes p { margin: 0 0 1em; }
+  .notes b { color: var(--fg); font-weight: 400; }
+  @media (max-width: 760px) { .page .clock { margin: 0 -20px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="top">
+    <a class="mark" href="../../index.html">Shibno</a>
+    <nav aria-label="サイト内">
+      <a href="../../blog/index.html">ブログ</a>
+      <a aria-current="page" href="../index.html">作ったもの</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Negative Harmony</h1>
+    <p class="lead">12音の円を、ひとつの軸で鏡に映す。</p>
+
+    <figure class="clock">
+      <svg viewBox="0 0 400 400" role="img" aria-label="12音の円。n を 7−n に移す鏡映で結んだ6本の線は、すべて平行になる。">
+      <circle class="ring" cx="200" cy="200" r="150"/>
+      <line class="axis" x1="356.5" y1="241.9" x2="43.5" y2="158.1"/>
+      <line class="chord" x1="200.0" y1="50.0" x2="125.0" y2="329.9"/>
+      <line class="chord" x1="275.0" y1="70.1" x2="200.0" y2="350.0"/>
+      <line class="chord" x1="329.9" y1="125.0" x2="275.0" y2="329.9"/>
+      <line class="chord" x1="350.0" y1="200.0" x2="329.9" y2="275.0"/>
+      <line class="chord" x1="70.1" y1="275.0" x2="125.0" y2="70.1"/>
+      <line class="chord" x1="50.0" y1="200.0" x2="70.1" y2="125.0"/>
+      <circle class="dot" cx="200.0" cy="50.0" r="2.6"/>
+      <text x="200.0" y="28.0">C</text>
+      <circle class="dot" cx="275.0" cy="70.1" r="2.6"/>
+      <text x="286.0" y="51.0">C♯</text>
+      <circle class="dot" cx="329.9" cy="125.0" r="2.6"/>
+      <text x="349.0" y="114.0">D</text>
+      <circle class="dot" cx="350.0" cy="200.0" r="2.6"/>
+      <text x="372.0" y="200.0">E♭</text>
+      <circle class="dot" cx="329.9" cy="275.0" r="2.6"/>
+      <text x="349.0" y="286.0">E</text>
+      <circle class="dot" cx="275.0" cy="329.9" r="2.6"/>
+      <text x="286.0" y="349.0">F</text>
+      <circle class="dot" cx="200.0" cy="350.0" r="2.6"/>
+      <text x="200.0" y="372.0">F♯</text>
+      <circle class="dot" cx="125.0" cy="329.9" r="2.6"/>
+      <text x="114.0" y="349.0">G</text>
+      <circle class="dot" cx="70.1" cy="275.0" r="2.6"/>
+      <text x="51.0" y="286.0">A♭</text>
+      <circle class="dot" cx="50.0" cy="200.0" r="2.6"/>
+      <text x="28.0" y="200.0">A</text>
+      <circle class="dot" cx="70.1" cy="125.0" r="2.6"/>
+      <text x="51.0" y="114.0">B♭</text>
+      <circle class="dot" cx="125.0" cy="70.1" r="2.6"/>
+      <text x="114.0" y="51.0">B</text>
+      </svg>
+      <figcaption>n ↦ 7 − n (mod 12)　ネガティブハーモニーの鏡映</figcaption>
+    </figure>
+
+    <div class="notes">
+      <p>C を 0、C♯ を 1……と半音の数で呼ぶと、ネガティブハーモニーは <b>n を 7 − n に移す</b>だけの操作です。C(0)と G(7)が入れかわり、E(4)と E♭(3)が入れかわる。</p>
+      <p>円の上では、C と G のまんなか(E♭ と E のあいだ)を通る点線を軸にした鏡映になります。入れかわる2音を結んだ6本の線は、どれも軸に直角なので、ぜんぶ平行。</p>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 Shibno</span>
+    <span><a href="../index.html">作ったもの一覧へ</a></span>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -2,6 +2,12 @@
   "lead": "思いつき、雑念、ダイバージェンスの痕跡。",
   "items": [
     {
+      "title": "4度を積んだ和音",
+      "url": "/works/stacked-fourths/",
+      "date": "2026.12",
+      "description": "12音の円の上で、C F B♭ E♭ のような4度堆積の和音が5/12回転ずつ回る。通ったあとの線が12角の星 {12/5} になる。"
+    },
+    {
       "title": "ウォンバット時計",
       "url": "/works/wombat-clock/",
       "date": "2026.12",
@@ -18,6 +24,12 @@
       "url": "/works/cube-tetrahedra/",
       "date": "2026.12",
       "description": "立方体の24個の回転が、対角線4本の置換(S₄)とどう対応するか。偶置換はAをAに、奇置換はAをBに移す。"
+    },
+    {
+      "title": "ネガティブハーモニーの鏡",
+      "url": "/works/negative-harmony/",
+      "date": "2026.12",
+      "description": "12音の円を、CとGのまんなかを通る軸で鏡に映す(n ↦ 7 − n)。入れかわる音を結ぶ線は、ぜんぶ平行になる。"
     }
   ]
 }

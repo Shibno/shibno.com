@@ -7,6 +7,8 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/works/cube-tetrahedra");
   eleventyConfig.addPassthroughCopy("src/works/fourier-wombat");
   eleventyConfig.addPassthroughCopy("src/works/wombat-clock");
+  eleventyConfig.addPassthroughCopy("src/works/stacked-fourths");
+  eleventyConfig.addPassthroughCopy("src/works/negative-harmony");
 
   // 日付を 2026.12.05 の形にする
   eleventyConfig.addFilter("ymd", (d) => {

@@ -47,7 +47,7 @@ a{color:inherit; text-decoration:none}
 .top nav{display:flex; gap:28px}
 .top nav a:hover, .top nav a[aria-current="page"]{color:var(--fg)}
 
-/* ---------- トップ ---------- */
+/* ---------- トップ(.clock の12音の円は、いまはネガティブハーモニーのページで使う) ---------- */
 .hero{
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
@@ -91,8 +91,8 @@ a{color:inherit; text-decoration:none}
 /* ---------- トップの小窓:作品ページを ?embed で埋め込む(1段目ウォンバット時計、2段目立方体) ---------- */
 .work-embed{display:grid; place-items:center; padding:40px 28px}
 .work-embed iframe{display:block; width:100%; max-width:420px; aspect-ratio:1; border:0; background:var(--bg); pointer-events:none}
-/* 2段目:立方体と12音の円を左右に */
-.hero-pair .work-embed{border-right:1px solid var(--line)}
+/* 2段目:立方体と4度の和音を左右に。仕切り線は左の小窓にだけ */
+.hero-pair .work-embed:first-child{border-right:1px solid var(--line)}
 
 /* ---------- 目次 ---------- */
 .index{list-style:none; margin:0; padding:0}
@@ -166,6 +166,6 @@ a{color:inherit; text-decoration:none}
   .hero{grid-template-columns:1fr}
   .hero-text{border-right:0; border-bottom:1px solid var(--line); padding-top:56px; padding-bottom:40px}
   .work-embed{padding:28px 20px}
-  .hero-pair .work-embed{border-right:0; border-bottom:1px solid var(--line)}
+  .hero-pair .work-embed:first-child{border-right:0; border-bottom:1px solid var(--line)}
   .top nav{gap:18px}
 }
