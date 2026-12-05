@@ -1,19 +1,20 @@
+{#- 作品ページ「4度を積んだ和音」の図とプログラム。文章は src/works/pages/stacked-fourths.md(Pages CMS の「作品ページ」から編集できる) -#}
 <!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>4度を積んだ和音｜Shibno</title>
-<meta name="description" content="12音の円の上を、4度を積んだ和音が尺取り虫のように進む。ピアノの音つき。線のあとが12角の星を描く。">
-<script>
+<title>{{ title }}｜Shibno</title>
+<meta name="description" content="{{ description }}">
+{% raw %}<script>
   // ?embed が付いていたら「埋め込み用」(トップページの小窓など)。図だけを出す
   if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
-</script>
+</script>{% endraw %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../style.css">
-<style>
+{% raw %}<style>
   .stage { position: relative; margin: 0 -28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .stage canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 82vh; }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 22px 0 0; font-size: 13px; color: var(--sub); }
@@ -22,7 +23,7 @@
   .controls button[aria-pressed="true"] { border-color: var(--fg); }
   .notes { margin: 40px 0 0; font-size: 14px; color: var(--sub); max-width: 36em; }
   .notes p { margin: 0 0 1em; }
-  .notes b { color: var(--fg); font-weight: 400; }
+  .notes b, .notes strong { color: var(--fg); font-weight: 400; }
   @media (max-width: 760px) { .stage { margin: 0 -20px; } }
 
   /* ---- 埋め込み用(?embed) ---- */
@@ -32,7 +33,7 @@
   .embed .page { padding: 0; border: 0; height: 100vh; }
   .embed .stage { margin: 0; border: 0; height: 100vh; }
   .embed .stage canvas { height: 100%; aspect-ratio: auto; max-height: none; }
-</style>
+</style>{% endraw %}
 </head>
 <body>
 <div class="frame">
@@ -46,8 +47,8 @@
   </header>
 
   <main class="page">
-    <h1>Stacked Fourths</h1>
-    <p class="lead">4度を積んだ和音が、12音の円の上を尺取り虫みたいに進む。</p>
+    <h1>{{ heading }}</h1>
+    <p class="lead">{{ lead }}</p>
 
     <div class="stage">
       <canvas id="cv" role="img" aria-label="12音を並べた円の上で、4度を積んだ4つの音を結ぶジグザグの線が、後ろの腕を縮めて前に4度の腕を伸ばしながら進んでいく。通ったあとの線が12角の星になる"></canvas>
@@ -59,10 +60,7 @@
     </div>
 
     <div class="notes">
-      <p>12個の音を時計の文字盤のように半音ずつ並べると、<b>完全4度(半音5つ)は円の5/12</b>。C・F・B♭・E♭ のように4度を積み重ねた和音は、円の上ではジグザグの3本の腕になります。</p>
-      <p>和音を4度上に移すと、いちばん下の音が抜けて、いちばん上に4度上の音が1つ足されます(C F B♭ E♭ → F B♭ E♭ A♭)。円の上では、後ろの腕が縮んで、前に新しい腕が伸びる。新しい腕は赤く光ってから冷めていきます。止まるたびに、下の音から順に「ぽん、ぽん、ぽん、ぽーん」。</p>
-      <p>5と12は公約数を持たないので、12回進むと12音ぜんぶを通って元に戻ります。そのあいだに腕のあとが描くのが、12角の星 {12/5}。いわゆる「4度圏」を、円の上で一筆書きにしたものです。</p>
-      <p>音はファイルではなく、ブラウザの中でその場で作っています(いくつかの正弦波を重ねたピアノっぽい音に、長い残響)。</p>
+{{ content | safe }}
     </div>
   </main>
 
@@ -73,7 +71,7 @@
 
 </div>
 
-<script>
+{% raw %}<script>
 (() => {
   const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
   const SIZE = 4;              // 和音の音の数(4度を3回積む)
@@ -306,6 +304,6 @@
   document.fonts?.ready.then(redraw);
   resize(); update();
 })();
-</script>
+</script>{% endraw %}
 </body>
 </html>

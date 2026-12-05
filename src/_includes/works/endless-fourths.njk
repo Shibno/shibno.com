@@ -1,19 +1,20 @@
+{#- 作品ページ「終わらない4度」の図とプログラム。文章は src/works/pages/endless-fourths.md(Pages CMS の「作品ページ」から編集できる) -#}
 <!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>終わらない4度｜Shibno</title>
-<meta name="description" content="四度圏の大きい円のまわりを、半音階の小さい円が転がる。2秒ごとに同じ音どうしが出会って鳴る。シェパード・トーンなので、4度ずつ上がり続けても高くならない。">
-<script>
+<title>{{ title }}｜Shibno</title>
+<meta name="description" content="{{ description }}">
+{% raw %}<script>
   // ?embed が付いていたら「埋め込み用」(トップページの小窓など)。図だけを出す
   if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
-</script>
+</script>{% endraw %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../style.css">
-<style>
+{% raw %}<style>
   .stage { position: relative; margin: 0 -28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .stage canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 82vh; }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 22px 0 0; font-size: 13px; color: var(--sub); }
@@ -22,7 +23,7 @@
   .controls button[aria-pressed="true"] { border-color: var(--fg); }
   .notes { margin: 40px 0 0; font-size: 14px; color: var(--sub); max-width: 36em; }
   .notes p { margin: 0 0 1em; }
-  .notes b { color: var(--fg); font-weight: 400; }
+  .notes b, .notes strong { color: var(--fg); font-weight: 400; }
   .notes a { color: var(--fg); border-bottom: 1px solid var(--line-strong); }
   @media (max-width: 760px) { .stage { margin: 0 -20px; } }
 
@@ -33,7 +34,7 @@
   .embed .page { padding: 0; border: 0; height: 100vh; }
   .embed .stage { margin: 0; border: 0; height: 100vh; }
   .embed .stage canvas { height: 100%; aspect-ratio: auto; max-height: none; }
-</style>
+</style>{% endraw %}
 </head>
 <body>
 <div class="frame">
@@ -47,8 +48,8 @@
   </header>
 
   <main class="page">
-    <h1>Endless Fourths</h1>
-    <p class="lead">四度圏のまわりを、半音階が転がる。2秒に1回、同じ音どうしが出会う。</p>
+    <h1>{{ heading }}</h1>
+    <p class="lead">{{ lead }}</p>
 
     <div class="stage">
       <canvas id="cv" role="img" aria-label="四度圏が刻まれた大きい円のまわりを、半音階が刻まれた5分の1の大きさの円が転がっている。2秒ごとに、接するところで同じ音名どうしが出会って光る"></canvas>
@@ -60,10 +61,7 @@
     </div>
 
     <div class="notes">
-      <p>大きい円には<b>四度圏</b>(C F B♭ E♭ …と4度ずつ)、その5分の1の大きさの小さい円には<b>半音階</b>(C D♭ D …と半音ずつ)を、どちらも12等分で刻んであります。</p>
-      <p>小さい円が大きい円のまわりを1/12周ぶん転がると、小さい円の周りは、その5倍の 5/12 周ぶん進みます。半音5つは、ちょうど4度。だから C と C が触れたところから転がしはじめると、次に触れるのは F と F、その次は B♭ と B♭。<b>四度圏と半音階が、「5」という数でかみ合っている</b>歯車です。</p>
-      <p>24秒で1周、2秒に1回(30bpm)出会って鳴ります。音は<a href="../stacked-fourths/">4度を積んだ和音</a>のときと同じく、その場で作るピアノっぽい音に長い残響。ただし、ふつうに4度ずつ上がり続けると12回で5オクターブ上まで行ってしまうので、1つの音を同じ音名の音を何オクターブぶんも重ねて作り、真ん中の音域ほど大きく、上下の端ほど小さくしました(シェパード・トーン、無限音階)。ずっと4度ずつ上がっているように聞こえるのに、いつまでも高くならない。</p>
-      <p>うすい花びらのような線は、小さい円の C の点が描く道すじ(エピサイクロイド)。半径の比が5なので、花びらは5枚です。</p>
+{{ content | safe }}
     </div>
   </main>
 
@@ -74,7 +72,7 @@
 
 </div>
 
-<script>
+{% raw %}<script>
 (() => {
   const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
   const LAP = 24000;           // 小さい円が大きい円を1周するのにかかる時間(ミリ秒)
@@ -312,6 +310,6 @@
   document.fonts?.ready.then(redraw);
   resize(); update();
 })();
-</script>
+</script>{% endraw %}
 </body>
 </html>

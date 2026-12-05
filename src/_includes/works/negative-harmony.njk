@@ -1,22 +1,23 @@
+{#- 作品ページ「ネガティブハーモニーの鏡」の図とプログラム。文章は src/works/pages/negative-harmony.md(Pages CMS の「作品ページ」から編集できる) -#}
 <!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ネガティブハーモニーの鏡｜Shibno</title>
-<meta name="description" content="12音の円を、CとGのまんなかを通る軸で鏡に映す。n ↦ 7 − n (mod 12)。">
+<title>{{ title }}｜Shibno</title>
+<meta name="description" content="{{ description }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../style.css">
-<style>
+{% raw %}<style>
   .page .clock { margin: 0 -28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .page .clock svg { max-width: 520px; }
   .notes { margin: 40px 0 0; font-size: 14px; color: var(--sub); max-width: 36em; }
   .notes p { margin: 0 0 1em; }
-  .notes b { color: var(--fg); font-weight: 400; }
+  .notes b, .notes strong { color: var(--fg); font-weight: 400; }
   @media (max-width: 760px) { .page .clock { margin: 0 -20px; } }
-</style>
+</style>{% endraw %}
 </head>
 <body>
 <div class="frame">
@@ -30,8 +31,8 @@
   </header>
 
   <main class="page">
-    <h1>Negative Harmony</h1>
-    <p class="lead">12音の円を、ひとつの軸で鏡に映す。</p>
+    <h1>{{ heading }}</h1>
+    <p class="lead">{{ lead }}</p>
 
     <figure class="clock">
       <svg viewBox="0 0 400 400" role="img" aria-label="12音の円。n を 7−n に移す鏡映で結んだ6本の線は、すべて平行になる。">
@@ -72,8 +73,7 @@
     </figure>
 
     <div class="notes">
-      <p>C を 0、C♯ を 1……と半音の数で呼ぶと、ネガティブハーモニーは <b>n を 7 − n に移す</b>だけの操作です。C(0)と G(7)が入れかわり、E(4)と E♭(3)が入れかわる。</p>
-      <p>円の上では、C と G のまんなか(E♭ と E のあいだ)を通る点線を軸にした鏡映になります。入れかわる2音を結んだ6本の線は、どれも軸に直角なので、ぜんぶ平行。</p>
+{{ content | safe }}
     </div>
   </main>
 

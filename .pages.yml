@@ -51,6 +51,33 @@ content:
         label: 作ったものの説明
         type: text
 
+  - name: work-pages
+    label: 作品ページ
+    type: collection
+    path: src/works/pages
+    # ファイル名 = URL。例:endless-fourths.md → shibno.com/works/endless-fourths/
+    # 図とプログラムは src/_includes/works/ に同じ名前であるので、新しい作品はここからは作らない
+    view:
+      fields: [title, heading]
+      primary: title
+    fields:
+      - name: title
+        label: 名前(ブラウザのタブに出る)
+        type: string
+        required: true
+      - name: heading
+        label: 大きい見出し(英語)
+        type: string
+      - name: lead
+        label: 見出しの下の一行
+        type: text
+      - name: description
+        label: 検索結果に出る説明
+        type: text
+      - name: body
+        label: 本文(図の下の説明。立方体のページでは見出しの下の小さい行)
+        type: rich-text
+
   - name: works
     label: 作ったもの一覧
     type: file

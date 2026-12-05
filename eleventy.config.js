@@ -3,13 +3,9 @@ export default function (eleventyConfig) {
   // そのままコピーするもの(加工しない)
   eleventyConfig.addPassthroughCopy("src/style.css");
   eleventyConfig.addPassthroughCopy("src/CNAME");
-  // 作品ページ本体(動く図)は手書きの HTML のまま置く
-  eleventyConfig.addPassthroughCopy("src/works/cube-tetrahedra");
-  eleventyConfig.addPassthroughCopy("src/works/fourier-wombat");
-  eleventyConfig.addPassthroughCopy("src/works/wombat-clock");
-  eleventyConfig.addPassthroughCopy("src/works/stacked-fourths");
-  eleventyConfig.addPassthroughCopy("src/works/endless-fourths");
-  eleventyConfig.addPassthroughCopy("src/works/negative-harmony");
+  // 作品ページは、文章が src/works/pages/*.md、図とプログラムが src/_includes/works/*.njk。
+  // ウォンバットの線のデータだけは、2つの作品(フーリエ・ウォンバットとウォンバット時計)が読みこむのでそのままコピー
+  eleventyConfig.addPassthroughCopy("src/works/fourier-wombat/wombat.js");
 
   // 日付を 2026.12.05 の形にする
   eleventyConfig.addFilter("ymd", (d) => {
@@ -20,7 +16,6 @@ export default function (eleventyConfig) {
 
   return {
     dir: { input: "src", output: "_site" },
-    // .html はテンプレートとして読まない(作品ページを書き換えないため)
     templateFormats: ["md", "njk"],
     // ブログ本文に {{ }} が出てきても壊れないよう、Markdown はテンプレート処理しない
     markdownTemplateEngine: false,
