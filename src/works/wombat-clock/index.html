@@ -30,7 +30,8 @@
   .embed .page { padding: 0; border: 0; height: 100vh; }
   .embed .stage { margin: 0; border: 0; height: 100vh; }
   .embed .stage canvas { height: 100%; aspect-ratio: auto; max-height: none; }
-  .embed .stage .time { display: none; }
+  /* 小窓では、立方体の小窓と同じく下の真ん中に一行 */
+  .embed .stage .time { left: 0; right: 0; bottom: 6px; text-align: center; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -56,7 +57,7 @@
     <div class="notes">
       <p>秒針のかわりに、<a href="../fourier-wombat/">フーリエ・ウォンバット</a>の円が回っています。ペン先が鼻の上から描きはじめて、ぐるっと一周して戻ってくるまでが <b>ちょうど60秒</b>。ペンの位置を見れば、いま何秒かがわかります(鼻の上が0秒)。</p>
       <p>描いた直後の線は熱くて赤く、だんだん冷めて白くなり、1分かけて薄くなって、次の1匹に塗りかえられます。</p>
-      <p>時刻はこの端末の時計を使っています。</p>
+      <p>左下の数字は 年.月.日.時.分.秒.100分の1秒。時刻はこの端末の時計を使っています。</p>
     </div>
   </main>
 
@@ -128,8 +129,11 @@ import { WOMBAT, fourier, arms as armsOf } from "../fourier-wombat/wombat.js";
     hand(min / 60, R * 0.8, 1.2);
     g.fillStyle = '#f2f2f0'; g.beginPath(); g.arc(0, 0, 2.6, 0, Math.PI * 2); g.fill();
 
+    // 年.月.日.時.分.秒.100分の1秒(例 2026.12.05.09.15.42.37)。動きを減らす設定のときは分まで
     const p = (n) => String(n).padStart(2, '0');
-    timeEl.textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    const parts = [d.getFullYear(), p(d.getMonth() + 1), p(d.getDate()), p(d.getHours()), p(d.getMinutes())];
+    if (!reduced) parts.push(p(d.getSeconds()), p(Math.floor(d.getMilliseconds() / 10)));
+    timeEl.textContent = parts.join('.');
   }
 
   /* ---- 4. ウォンバット(秒針) ---- */

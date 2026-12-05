@@ -41,21 +41,6 @@ content:
       - name: intro
         label: 名前の下の紹介文
         type: text
-      - name: cube_title
-        label: 立方体の見出し
-        type: string
-      - name: cube_text
-        label: 立方体の説明
-        type: text
-      - name: cube_link
-        label: 立方体のリンクの文字
-        type: string
-      - name: nh_title
-        label: ネガティブハーモニーの見出し
-        type: string
-      - name: nh_text
-        label: ネガティブハーモニーの説明
-        type: text
       - name: blog_note
         label: ブログの横の小さい文字
         type: string

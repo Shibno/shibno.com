@@ -11,22 +11,11 @@ layout: base.njk
     </a>
   </section>
 
-  <section class="hero hero-alt">
+  <!-- 2段目:回る立方体(作品ページの小窓)と、ネガティブハーモニーの12音の円を並べる -->
+  <section class="hero hero-pair">
     <a class="work-embed" href="/works/cube-tetrahedra/" aria-label="立方体と2つの正四面体のページへ">
       <iframe src="/works/cube-tetrahedra/index.html?embed" title="回転する立方体と2つの正四面体" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
     </a>
-    <div class="hero-text">
-      <p class="kicker">{{ cube_title }}</p>
-      <p>{{ cube_text }}</p>
-      <p><a class="more" href="/works/cube-tetrahedra/">{{ cube_link }}</a></p>
-    </div>
-  </section>
-
-  <section class="hero hero-alt hero-nh">
-    <div class="hero-text">
-      <p class="kicker">{{ nh_title }}</p>
-      <p>{{ nh_text }}</p>
-    </div>
     <figure class="clock">
       <svg viewBox="0 0 400 400" role="img" aria-label="12音の円。n を 7−n に移す鏡映で結んだ6本の線は、すべて平行になる。">
       <circle class="ring" cx="200" cy="200" r="150"/>
