@@ -96,7 +96,7 @@ import { WOMBAT, fourier, arms as armsOf } from "../fourier-wombat/wombat.js";
     // いちばん大きい円(半径 BIG)が外わく。ウォンバットのはみ出しも含めて画面に収める
     const fill = EMBED ? 0.49 : 0.46;
     scale = Math.min(W * fill / Math.max(BIG, extentX / 2), H * fill / Math.max(BIG, extentY / 2));
-    R = BIG * scale * 0.86;                                   // 文字盤は、いちばん大きい円の内側
+    R = BIG * scale;                                          // 文字盤の外の円 = いちばん大きい円
     redraw();
   }
 
