@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>終わらない4度｜Shibno</title>
+<meta name="description" content="四度圏の大きい円のまわりを、半音階の小さい円が転がる。2秒ごとに同じ音どうしが出会って鳴る。シェパード・トーンなので、4度ずつ上がり続けても高くならない。">
+<script>
+  // ?embed が付いていたら「埋め込み用」(トップページの小窓など)。図だけを出す
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  .stage { position: relative; margin: 0 -28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stage canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 82vh; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 22px 0 0; font-size: 13px; color: var(--sub); }
+  .controls button { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 6px 14px; cursor: pointer; }
+  .controls button:hover { border-color: var(--line-strong); }
+  .controls button[aria-pressed="true"] { border-color: var(--fg); }
+  .notes { margin: 40px 0 0; font-size: 14px; color: var(--sub); max-width: 36em; }
+  .notes p { margin: 0 0 1em; }
+  .notes b { color: var(--fg); font-weight: 400; }
+  .notes a { color: var(--fg); border-bottom: 1px solid var(--line-strong); }
+  @media (max-width: 760px) { .stage { margin: 0 -20px; } }
+
+  /* ---- 埋め込み用(?embed) ---- */
+  .embed body { padding: 0; background: transparent; }
+  .embed .frame { border: 0; min-height: 0; height: 100vh; }
+  .embed .top, .embed .page > :not(.stage), .embed .foot { display: none; }
+  .embed .page { padding: 0; border: 0; height: 100vh; }
+  .embed .stage { margin: 0; border: 0; height: 100vh; }
+  .embed .stage canvas { height: 100%; aspect-ratio: auto; max-height: none; }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="top">
+    <a class="mark" href="../../index.html">Shibno</a>
+    <nav aria-label="サイト内">
+      <a href="../../blog/index.html">ブログ</a>
+      <a aria-current="page" href="../index.html">作ったもの</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Endless Fourths</h1>
+    <p class="lead">四度圏のまわりを、半音階が転がる。2秒に1回、同じ音どうしが出会う。</p>
+
+    <div class="stage">
+      <canvas id="cv" role="img" aria-label="四度圏が刻まれた大きい円のまわりを、半音階が刻まれた5分の1の大きさの円が転がっている。2秒ごとに、接するところで同じ音名どうしが出会って光る"></canvas>
+    </div>
+
+    <div class="controls">
+      <button id="sound" aria-pressed="false">♪ 音を出す</button>
+      <span>出会うたびに音が鳴ります(音量に注意)</span>
+    </div>
+
+    <div class="notes">
+      <p>大きい円には<b>四度圏</b>(C F B♭ E♭ …と4度ずつ)、その5分の1の大きさの小さい円には<b>半音階</b>(C D♭ D …と半音ずつ)を、どちらも12等分で刻んであります。</p>
+      <p>小さい円が大きい円のまわりを1/12周ぶん転がると、小さい円の周りは、その5倍の 5/12 周ぶん進みます。半音5つは、ちょうど4度。だから C と C が触れたところから転がしはじめると、次に触れるのは F と F、その次は B♭ と B♭。<b>四度圏と半音階が、「5」という数でかみ合っている</b>歯車です。</p>
+      <p>24秒で1周、2秒に1回(30bpm)出会って鳴ります。音は<a href="../stacked-fourths/">4度を積んだ和音</a>のときと同じく、その場で作るピアノっぽい音に長い残響。ただし、ふつうに4度ずつ上がり続けると12回で5オクターブ上まで行ってしまうので、1つの音を同じ音名の音を何オクターブぶんも重ねて作り、真ん中の音域ほど大きく、上下の端ほど小さくしました(シェパード・トーン、無限音階)。ずっと4度ずつ上がっているように聞こえるのに、いつまでも高くならない。</p>
+      <p>うすい花びらのような線は、小さい円の C の点が描く道すじ(エピサイクロイド)。半径の比が5なので、花びらは5枚です。</p>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 Shibno</span>
+    <span><a href="../index.html">作ったもの一覧へ</a></span>
+  </footer>
+
+</div>
+
+<script>
+(() => {
+  const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const LAP = 24000;           // 小さい円が大きい円を1周するのにかかる時間(ミリ秒)
+  const BEAT = LAP / 12;       // 出会う間隔 = 2秒(30bpm)
+  const RATIO = 5;             // 大きい円の半径 ÷ 小さい円の半径
+  const RING = 7000;          // 波紋が消えるまで(残響の長さと同じ)
+  const TAU = Math.PI * 2;
+  const mod = (a, n) => ((a % n) + n) % n;
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const EMBED = document.documentElement.classList.contains('embed');
+  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduced = reduceMQ.matches;
+  let W = 0, H = 0, R = 1, r = 1, dpr = 1;
+
+  // 角度 a(真上が 0、時計回り)・半径 d の点。中心 c をずらせる
+  const at = (a, d, c = [0, 0]) => [c[0] + d * Math.sin(a), c[1] - d * Math.cos(a)];
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    // 大きい円 + 小さい円の直径ぶんが、下の音列の行を残して収まるように
+    R = (Math.min(W, H) / 2 - (EMBED ? 40 : 54)) / (1 + 2 / RATIO);
+    r = R / RATIO;
+    redraw();
+  }
+
+  const lerp = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  const RED = [255, 72, 36], ORANGE = [255, 178, 96], WHITE = [242, 242, 240], SUB = [141, 141, 138];
+  const hotColor = (f) => f < 0.5 ? lerp(RED, ORANGE, f * 2) : lerp(ORANGE, WHITE, (f - 0.5) * 2);
+  const rgb = ([r_, gg, b], a = 1) => `rgba(${r_},${gg},${b},${a.toFixed(3)})`;
+
+  /* 転がり方:小さい円の中心は角度 θ・距離 R + r。外側を転がるので、小さい円自身は 6θ(= θ × (R + r) / r)回る。
+     小さい円の上で「本体の角度 β」にある点は、中心から見て β + 6θ の向きにある。
+     接点は中心から見て θ + π の向きなので、接している本体の角度は π − 5θ。
+     θ が 1/12 周進むと、これは 5/12 周もどる → 半音階を β = π − (半音の数) × 30° に刻めば、出会う音が4度ずつ進む */
+  const SPIN = 1 + RATIO;
+  const smallPoint = (theta, beta, d = r) => at(beta + SPIN * theta, d, at(theta, R + r));
+  const betaOf = (pc) => Math.PI - pc / 12 * TAU;
+
+  function draw(T) {
+    const theta = T / LAP * TAU;
+    const k = Math.floor(T / BEAT);              // いままでに出会ったのは k 回目まで
+    const age = T - k * BEAT;                    // k 回目に出会ってからの時間
+    const pcMet = mod(5 * k, 12);                // k 回目に出会った音(四度圏の k 番目)
+    const glow = Math.exp(-age / 700);
+    const centerY = H / 2 - (EMBED ? 12 : 16);   // 下の2行のぶん、少し上に
+
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(dpr, 0, 0, dpr, W / 2 * dpr, centerY * dpr);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+
+    // 小さい円の C の点が描く道すじ(花びら5枚)。全体はうっすら、最近の部分は少し濃く
+    g.lineWidth = 1;
+    g.strokeStyle = 'rgba(242,242,240,.09)';
+    g.beginPath();
+    for (let i = 0; i <= 720; i++) { const [x, y] = smallPoint(i / 720 * TAU, betaOf(0)); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    const TRAIL = TAU / RATIO;                   // 花びら1枚ぶん
+    for (let i = 0; i < 60; i++) {
+      const a0 = theta - TRAIL * (1 - i / 60), a1 = theta - TRAIL * (1 - (i + 1) / 60);
+      g.strokeStyle = rgb(WHITE, 0.35 * ((i + 1) / 60) ** 2);
+      g.beginPath(); g.moveTo(...smallPoint(a0, betaOf(0))); g.lineTo(...smallPoint(a1, betaOf(0))); g.stroke();
+    }
+
+    // 大きい円:四度圏。名前は内側に
+    g.strokeStyle = 'rgba(242,242,240,.55)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke();
+    g.font = `${EMBED ? 12 : 14}px "Cormorant Garamond", serif`;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * TAU, pc = mod(5 * i, 12), lit = pc === pcMet ? glow : 0;
+      g.strokeStyle = rgb(WHITE, 0.5 + 0.5 * lit); g.lineWidth = 1 + lit;
+      g.beginPath(); g.moveTo(...at(a, R - 6)); g.lineTo(...at(a, R)); g.stroke();
+      g.fillStyle = rgb(lerp(SUB, WHITE, lit));
+      g.shadowColor = `rgba(255,120,70,${(0.8 * lit).toFixed(3)})`; g.shadowBlur = 10 * lit;
+      g.fillText(NAMES[pc], ...at(a, R - (EMBED ? 18 : 22)));
+    }
+    g.shadowBlur = 0;
+
+    // 小さい円:半音階。転がりながら回る
+    const c = at(theta, R + r);
+    // 小さい文字:刻みの内側に、半音階の名前
+    const small = Math.max(6.5, Math.min(9, r * 0.2));
+    g.font = `${small.toFixed(1)}px "Cormorant Garamond", serif`;
+    for (let pc = 0; pc < 12; pc++) {
+      const b = betaOf(pc), lit = pc === pcMet ? glow : 0;
+      g.strokeStyle = rgb(WHITE, (pc === 0 ? 0.9 : 0.45) + 0.1 * lit); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(...smallPoint(theta, b, r - 3)); g.lineTo(...smallPoint(theta, b, r)); g.stroke();
+      g.fillStyle = rgb(lerp(SUB, WHITE, Math.max(lit, pc === 0 ? 0.5 : 0)));
+      g.shadowColor = `rgba(255,120,70,${(0.8 * lit).toFixed(3)})`; g.shadowBlur = 6 * lit;
+      g.fillText(NAMES[pc], ...smallPoint(theta, b, r - 3.5 - small * 0.75));
+    }
+    g.shadowBlur = 0;
+    g.strokeStyle = 'rgba(242,242,240,.8)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(...c, r, 0, TAU); g.stroke();
+    // 小さい円の C の点(花びらを描いているペン先)
+    g.fillStyle = '#f2f2f0';
+    g.beginPath(); g.arc(...smallPoint(theta, betaOf(0)), 2.2, 0, TAU); g.fill();
+
+    // 出会った瞬間:接点が光って、波紋が広がる。残響と同じ7秒かけて、大きくゆっくり消えていく
+    // (2秒ごとに鳴るので、いつも3〜4個の波紋が重なっている)
+    const meet = at(k / 12 * TAU, R);
+    for (let m = k; m > k - Math.ceil(RING / BEAT) - 1; m--) {
+      const a = T - m * BEAT;
+      if (a < 0 || a >= RING) continue;
+      const f = a / RING;
+      const spread = 1 - (1 - f) ** 3;                   // はじめは速く、だんだんゆっくり
+      g.strokeStyle = rgb(hotColor(Math.min(1, 0.15 + 0.85 * f)), 0.55 * (1 - f) ** 2);
+      g.lineWidth = 1.4 - 0.6 * f;
+      g.beginPath(); g.arc(...at(m / 12 * TAU, R), 4 + R * 0.58 * spread, 0, TAU); g.stroke();
+    }
+    g.fillStyle = rgb(hotColor(1 - glow), 0.25 + 0.75 * glow);
+    g.shadowColor = `rgba(255,72,36,${(0.8 * glow).toFixed(3)})`; g.shadowBlur = 14 * glow;
+    g.beginPath(); g.arc(...meet, 2.5 + 3 * glow, 0, TAU); g.fill();
+    g.shadowBlur = 0;
+
+    // 下の音列(2行)。上は四度圏の順(大きい円)、下は半音階(小さい円)。同じ幅のマスで並べてなめらかに流す。
+    // 半音階は5倍の速さで流れ、出会うたびに上下とも同じ音がちょうど真ん中にそろう
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const CW = EMBED ? 28 : 34;
+    const y1 = H - (EMBED ? 30 : 42), y2 = H - (EMBED ? 12 : 18);
+    const fs = EMBED ? 12 : 14;
+    // まんなかの目印:2行のあいだに短い縦線。出会った瞬間だけ少し光る
+    g.strokeStyle = rgb(lerp(WHITE, ORANGE, glow), 0.25 + 0.5 * glow); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(W / 2, y1 + fs * 0.55); g.lineTo(W / 2, y2 - fs * 0.55); g.stroke();
+    const row = (slide, y, name, hit) => {
+      for (let i = Math.floor(slide) - 14; i <= Math.ceil(slide) + 14; i++) {
+        const x = W / 2 + (i - slide) * CW;
+        const edge = clamp01(Math.min(x, W - x) / 48);
+        if (edge <= 0) continue;
+        const d = Math.abs(i - slide);
+        const gl = i === hit ? glow : 0;
+        const base = 0.85 * Math.exp(-0.45 * d);
+        const size = fs * (1 - 0.06 * Math.min(d, 4)) * (1 + 0.12 * gl);
+        g.font = `${size.toFixed(2)}px "Cormorant Garamond", serif`;
+        g.fillStyle = rgb(WHITE, (base + (1 - base) * gl) * edge);
+        g.shadowColor = `rgba(255,120,70,${(0.8 * gl).toFixed(3)})`; g.shadowBlur = 10 * gl;
+        g.fillText(name(i), x, y);
+      }
+      g.shadowBlur = 0;
+    };
+    row(T / BEAT, y1, (i) => NAMES[mod(5 * i, 12)], k);            // 四度圏:1拍に1マス
+    row(5 * T / BEAT, y2, (i) => NAMES[mod(i, 12)], 5 * k);        // 半音階:1拍に5マス
+
+    playMeet(k, age);
+  }
+
+  /* ---- 音(ボタンを押すまで鳴らない) ---- */
+  let ac = null, out = null, soundOn = false, played = -1;
+
+  // 残響:だんだん小さくなる雑音を「部屋の響き」として畳み込む(7秒)
+  function impulse(sec) {
+    const n = Math.floor(ac.sampleRate * sec), buf = ac.createBuffer(2, n, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 4;
+    }
+    return buf;
+  }
+  function initAudio() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+    const dry = ac.createGain(); dry.gain.value = 0.45; dry.connect(comp);
+    const verb = ac.createConvolver(); verb.buffer = impulse(7);
+    const damp = ac.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3000;
+    const wet = ac.createGain(); wet.gain.value = 0.8;
+    verb.connect(damp).connect(wet).connect(comp);
+    out = ac.createGain(); out.gain.value = 0.6; out.connect(dry); out.connect(verb);
+  }
+  // シェパード・トーン:同じ音名の音を C1 から8オクターブぶん重ねる。
+  // 大きさは「真ん中(C4 あたり)がいちばん大きく、上下に離れるほど小さい」釣り鐘の形で、音名が変わってもこの形は動かない。
+  // 1つ1つはピアノのように、叩いた瞬間がいちばん大きくて、高い音ほど早く消える
+  const CENTER = Math.log2(261.6), SPREAD = 1.15;
+  function shepard(pc, when, sustain) {
+    const note = ac.createGain(); note.gain.value = 0.2; note.connect(out);
+    for (let k = 0; k < 8; k++) {
+      const f = 32.70 * 2 ** (k + pc / 12);
+      const x = Math.log2(f) - CENTER;
+      const w = Math.exp(-x * x / (2 * SPREAD * SPREAD));
+      if (w < 0.01) continue;
+      const tau = sustain / (1 + 0.35 * Math.max(0, x));
+      const o = ac.createOscillator(), a = ac.createGain();
+      o.frequency.value = f;
+      a.gain.setValueAtTime(0, when);
+      a.gain.linearRampToValueAtTime(w, when + 0.004);
+      a.gain.setTargetAtTime(0, when + 0.004, tau / 3);
+      o.connect(a).connect(note);
+      o.start(when); o.stop(when + tau * 2.5 + 0.1);
+      // 叩いた感じを少しだけ:オクターブ上の短い成分(音名は変わらないので錯覚はこわれない)
+      const o2 = ac.createOscillator(), a2 = ac.createGain();
+      o2.frequency.value = f * 2;
+      a2.gain.setValueAtTime(0, when);
+      a2.gain.linearRampToValueAtTime(w * 0.25, when + 0.003);
+      a2.gain.setTargetAtTime(0, when + 0.003, 0.08);
+      o2.connect(a2).connect(note);
+      o2.start(when); o2.stop(when + 0.6);
+    }
+  }
+  function playMeet(k, age) {
+    if (!soundOn || !ac || played === k) return;
+    played = k;
+    if (age > 120) return;                            // 鳴らしはじめたのが途中なら、次に出会うまで待つ
+    shepard(mod(5 * k, 12), ac.currentTime + 0.02, 5);
+  }
+  const btn = document.getElementById('sound');
+  btn.addEventListener('click', async () => {
+    if (!ac) initAudio();
+    soundOn = !soundOn;
+    if (soundOn) await ac.resume(); else ac.suspend();
+    btn.setAttribute('aria-pressed', soundOn);
+    btn.textContent = soundOn ? '♪ 音を止める' : '♪ 音を出す';
+  });
+
+  /* ---- 動かす(見えているときだけ) ---- */
+  // C と C が出会う少し前から始める
+  let t0 = performance.now() + 1200, pausedAt = null, raf = 0, running = false, onScreen = true;
+  const now = () => pausedAt ?? performance.now() - t0;
+  function redraw() { if (W) draw(reduced ? 0.001 : now()); }
+  function loop() { draw(now()); raf = requestAnimationFrame(loop); }
+  function update() {
+    const run = !reduced && onScreen && !document.hidden;
+    if (run && !running) { if (pausedAt !== null) { t0 = performance.now() - pausedAt; pausedAt = null; } running = true; raf = requestAnimationFrame(loop); }
+    if (!run && running) { running = false; cancelAnimationFrame(raf); pausedAt = now(); if (ac && soundOn) ac.suspend(); }
+    if (run && ac && soundOn) ac.resume();
+    btn.parentElement.hidden = reduced;
+  }
+  new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; update(); }).observe(cv);
+  document.addEventListener('visibilitychange', update);
+  reduceMQ.addEventListener('change', e => { reduced = e.matches; update(); redraw(); });
+  new ResizeObserver(resize).observe(cv);
+  document.fonts?.ready.then(redraw);
+  resize(); update();
+})();
+</script>
+</body>
+</html>
