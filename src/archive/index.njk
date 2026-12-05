@@ -1,0 +1,26 @@
+---
+# 没ネタ置き場。中身は src/_data/archive.json(Pages CMS の「Archive」から編集できる)
+# トップページと同じく、左に作品ページの小窓(?embed)、右に名前と説明を並べる
+layout: base.njk
+title: Archive
+section: works
+---
+  <main class="page archive-head">
+    <h1>Archive</h1>
+    <p class="lead">{{ archive.lead }}</p>
+  </main>
+
+  {%- for a in archive.items %}
+  <section class="hero archive-row">
+    <a class="work-embed" href="{{ a.url }}" aria-label="{{ a.title }}のページへ">
+      <iframe src="{{ a.url }}index.html?embed" title="{{ a.title }}" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+    </a>
+    <div class="archive-text">
+      <p class="date">{{ a.date }}</p>
+      <h2><a href="{{ a.url }}">{{ a.title }}</a></h2>
+      <p>{{ a.description }}</p>
+    </div>
+  </section>
+  {%- else %}
+  <div class="page"><p class="lead">まだ何もありません。</p></div>
+  {%- endfor %}

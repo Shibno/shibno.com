@@ -11,5 +11,7 @@ section: works
       {%- for w in works.items %}
       <li><a href="{{ w.url }}"><span class="name">{{ w.title }}</span><span class="note">{{ w.date }}</span><span class="desc">{{ w.description }}</span></a></li>
       {%- endfor %}
+      {#- いちばん下に、没ネタ置き場への入口 #}
+      <li><a href="/archive/"><span class="name">Archive</span><span class="note">{{ archive.items | length }}件</span><span class="desc">{{ archive.lead }}</span></a></li>
     </ul>
   </main>

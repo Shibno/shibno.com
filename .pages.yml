@@ -78,6 +78,32 @@ content:
         label: 本文(図の下の説明。立方体のページでは見出しの下の小さい行)
         type: rich-text
 
+  - name: archive
+    label: Archive
+    type: file
+    path: src/_data/archive.json
+    fields:
+      - name: lead
+        label: ページの最初の一文
+        type: text
+      - name: items
+        label: 没ネタ
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: 名前
+            type: string
+          - name: url
+            label: リンク先(例 /works/endless-fourths/)。左の小窓にもこのページが出る
+            type: string
+          - name: date
+            label: 時期(例 2026.12)
+            type: string
+          - name: description
+            label: 説明
+            type: text
+
   - name: works
     label: 作ったもの一覧
     type: file
