@@ -6,20 +6,31 @@ layout: base.njk
       <h1>Shibno</h1>
       <p>{{ intro }}</p>
     </div>
-    <a class="work-embed" href="/works/wombat-clock/" aria-label="ウォンバット時計のページへ">
-      <iframe src="/works/wombat-clock/index.html?embed" title="ウォンバットが秒針の時計" tabindex="-1" aria-hidden="true"></iframe>
-    </a>
+    <a class="work-embed" data-slot="0"><iframe tabindex="-1" aria-hidden="true"></iframe></a>
   </section>
 
-  <!-- 2段目:回る立方体と、4度を積んだ和音(どちらも作品ページの小窓) -->
+  <!-- 2段目:作品の小窓をもう2つ -->
   <section class="hero hero-pair">
-    <a class="work-embed" href="/works/cube-tetrahedra/" aria-label="立方体と2つの正四面体のページへ">
-      <iframe src="/works/cube-tetrahedra/index.html?embed" title="回転する立方体と2つの正四面体" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
-    </a>
-    <a class="work-embed" href="/works/stacked-fourths/" aria-label="尺取り虫の四度圏のページへ">
-      <iframe src="/works/stacked-fourths/index.html?embed" title="12音の円の上で回る、4度を積んだ和音" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
-    </a>
+    <a class="work-embed" data-slot="1"><iframe loading="lazy" tabindex="-1" aria-hidden="true"></iframe></a>
+    <a class="work-embed" data-slot="2"><iframe loading="lazy" tabindex="-1" aria-hidden="true"></iframe></a>
   </section>
+
+  <!-- 3つの小窓には、作品一覧で「トップページに出す」にした作品から、開くたびに3つをくじ引きで入れる -->
+  <script>
+    (() => {
+      const pool = [{% for w in works.items %}{% if w.top %}{ url: {{ w.url | dump | safe }}, title: {{ w.title | dump | safe }} },{% endif %}{% endfor %}];
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      document.querySelectorAll("[data-slot]").forEach((a) => {
+        const w = pool[+a.dataset.slot];
+        if (!w) { a.hidden = true; return; }
+        a.href = w.url;
+        a.setAttribute("aria-label", w.title + "のページへ");
+        const f = a.querySelector("iframe");
+        f.title = w.title;
+        f.src = w.url + "index.html?embed";
+      });
+    })();
+  </script>
 
   <main>
     <ul class="index">

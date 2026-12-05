@@ -129,3 +129,6 @@ content:
           - name: description
             label: 説明
             type: text
+          - name: top
+            label: トップページに出す(アニメーションのある作品だけ。毎回ここから3つ選ばれる)
+            type: boolean

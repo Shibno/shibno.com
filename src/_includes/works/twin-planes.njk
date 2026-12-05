@@ -417,7 +417,11 @@
   });
 
   /* ---- 場面を切りかえる(平面 → 立体 → 正面は、あいだを通ってなめらかに動く) ---- */
-  let autoIntro = true;                          // 最初の「平面から立体へ」はひとりでに。ボタンを押したらやめる
+  let autoIntro = !EMBED;                        // 最初の「平面から立体へ」はひとりでに。ボタンを押したらやめる
+  // 埋め込みでめぐる順番と、それぞれの場面にとどまる時間(ミリ秒)
+  const TOUR = [[0, 6000], [1, 12000], [2, 12000], [1, 8000]];
+  let tourI = 0, tourT = 0;
+  if (EMBED) sceneT = 0;
   const sceneBtns = [0, 1, 2].map((n) => document.getElementById("scene" + n));
   const markScene = () => sceneBtns.forEach((b, n) => b.setAttribute("aria-pressed", n === sceneT));
   sceneBtns.forEach((b, n) => b.addEventListener("click", () => {
@@ -447,6 +451,11 @@
   function step(dt) {
     speed += (dir - speed) * (1 - Math.exp(-dt / 450));
     frost += ((frostOn ? 1 : 0) - frost) * (1 - Math.exp(-dt / 250));
+    // 埋め込み(トップページの小窓)では、平面 → 立体 → 正面 → 立体 → … とひとりでに場面をめぐる
+    if (EMBED) {
+      tourT += dt;
+      if (scene === sceneT && tourT > TOUR[tourI][1]) { tourI = (tourI + 1) % TOUR.length; sceneT = TOUR[tourI][0]; tourT = 0; }
+    }
     if (!autoIntro || clock > 2600) {            // 1つの場面から次へ 2.6秒
       const d = sceneT - scene, stepS = dt / 2600;
       scene = Math.abs(d) <= stepS ? sceneT : scene + Math.sign(d) * stepS;
