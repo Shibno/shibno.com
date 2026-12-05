@@ -41,7 +41,7 @@
       "url": "/works/fourier-wombat/",
       "date": "2026.12",
       "description": "回る円をつないだだけで、ウォンバットの線画が描かれる。一筆書きの線を離散フーリエ変換して、円の組に分けたもの。",
-      "top": true
+      "top": false
     },
     {
       "title": "立方体と2つの正四面体",
