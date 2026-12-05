@@ -80,8 +80,9 @@ import { WOMBAT, fourier, arms as armsOf } from "../fourier-wombat/wombat.js";
   const { X, N, extentX, extentY } = fourier(WOMBAT);
   const arms = (t) => armsOf(X, N, t, M);
   const BIG = X[0].r;          // いちばん大きい円の半径(中心はいつも文字盤の中心)
-  // ある時刻(ミリ秒)に、ペン先が線のどこにいるか(0〜N)。分の頭(0秒)で鼻の上に戻る
-  const tAt = (ms) => (ms % MINUTE) / MINUTE * N;
+  // ある時刻(ミリ秒)に、ペン先が線のどこにいるか(0〜N)。分の頭(0秒)で鼻の上に戻る。
+  // 元の線は反時計回り(いちばん大きい円が k = -1)なので、時計回りになるよう逆向きになぞる
+  const tAt = (ms) => (MINUTE - ms % MINUTE) % MINUTE / MINUTE * N;
 
   /* ---- 2. 描画の準備 ---- */
   const cv = document.getElementById('cv'), g = cv.getContext('2d');
