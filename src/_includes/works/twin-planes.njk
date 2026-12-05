@@ -1,0 +1,484 @@
+{#- 作品ページ「ふたつの面」の図とプログラム。文章は src/works/pages/twin-planes.md(Pages CMS の「作品ページ」から編集できる) -#}
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ title }}｜Shibno</title>
+<meta name="description" content="{{ description }}">
+{% raw %}<script>
+  // ?embed が付いていたら「埋め込み用」(トップページの小窓など)。図だけを出す
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+</script>{% endraw %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Zen+Kaku+Gothic+New:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+{% raw %}<style>
+  .stage { position: relative; margin: 0 -28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stage canvas { display: block; width: 100%; aspect-ratio: 2 / 1; max-height: 82vh; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 22px 0 0; font-size: 13px; color: var(--sub); }
+  .controls button { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 6px 14px; cursor: pointer; }
+  .controls button:hover { border-color: var(--line-strong); }
+  .controls button[aria-pressed="true"] { border-color: var(--fg); }
+  .notes { margin: 40px 0 0; font-size: 14px; color: var(--sub); max-width: 36em; }
+  .notes p { margin: 0 0 1em; }
+  .notes b, .notes strong { color: var(--fg); font-weight: 400; }
+  .notes a { color: var(--fg); border-bottom: 1px solid var(--line-strong); }
+  @media (max-width: 760px) { .stage { margin: 0 -20px; } .stage canvas { aspect-ratio: 1 / 1; } }
+
+  /* ---- 埋め込み用(?embed) ---- */
+  .embed body { padding: 0; background: transparent; }
+  .embed .frame { border: 0; min-height: 0; height: 100vh; }
+  .embed .top, .embed .page > :not(.stage), .embed .foot { display: none; }
+  .embed .page { padding: 0; border: 0; height: 100vh; }
+  .embed .stage { margin: 0; border: 0; height: 100vh; }
+  .embed .stage canvas { height: 100%; aspect-ratio: auto; max-height: none; }
+</style>{% endraw %}
+</head>
+<body>
+<div class="frame">
+
+  <header class="top">
+    <a class="mark" href="../../index.html">Shibno</a>
+    <nav aria-label="サイト内">
+      <a href="../../blog/index.html">ブログ</a>
+      <a aria-current="page" href="../index.html">作ったもの</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>{{ heading }}</h1>
+    <p class="lead">{{ lead }}</p>
+
+    <div class="stage">
+      <canvas id="cv" role="img" aria-label="はじめは平らな2つの波。青い波の面が手前に倒れて、直角に交わる2つの面になる。その上を、色のちがう2つの点が周期の比5対7で揺れながら進み、軌跡を残していく。2つが同時に、面の交わる軸にぶつかると光って音が鳴る"></canvas>
+    </div>
+
+    <div class="controls">
+      <button id="sound" aria-pressed="false">♪ 音を出す</button>
+      <button id="reverse" aria-pressed="false">→ 逆に流す</button>
+      <button id="frost" aria-pressed="false">▱ 面を見せる</button>
+      <button id="scene0" aria-pressed="false">▭ 平面</button>
+      <button id="scene1" aria-pressed="true">◇ 立体</button>
+      <button id="scene2" aria-pressed="false">◎ 正面</button>
+      <span>出会うたびに音が鳴ります(音量に注意)</span>
+    </div>
+
+    <div class="notes">
+{{ content | safe }}
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 Shibno</span>
+    <span><a href="../index.html">作ったもの一覧へ</a></span>
+  </footer>
+
+</div>
+
+{% raw %}<script>
+(() => {
+  const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const BEAT = 2000;           // 出会う間隔(ミリ秒)= 30bpm
+  const A = 5, B = 7;          // 2つの波の半周期(0 から次の 0 まで)。出会うのは 5 × 7 = 35 ごと
+  const L = A * B;
+  const RING = 7000;           // 波紋が消えるまで(残響の長さと同じ)
+  const TAU = Math.PI * 2;
+  const mod = (a, n) => ((a % n) + n) % n;
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const EMBED = document.documentElement.classList.contains('embed');
+  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduced = reduceMQ.matches;
+  let W = 0, H = 0, s = 1, dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    redraw();
+  }
+
+  const lerp = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  const RED = [255, 72, 36], ORANGE = [255, 178, 96], WHITE = [242, 242, 240], SUB = [141, 141, 138];
+  const hotColor = (f) => f < 0.5 ? lerp(RED, ORANGE, f * 2) : lerp(ORANGE, WHITE, (f - 0.5) * 2);
+  const rgb = ([r_, gg, b], a = 1) => `rgba(${r_},${gg},${b},${a.toFixed(3)})`;
+
+  /* 2つの波:上の波 sin(πx/5) は 5 ごとに、下の波 sin(πx/7) は 7 ごとに 0 を通る。
+     上の波の 0 には半音階を下がる向きに、下の波の 0 には上がる向きに音名を刻む。
+     2つが同時に 0 を通るのは 35 ごと。そこまでに上の波は7つ下がり、下の波は5つ上がる。
+     7つ下と5つ上は同じ音なので、毎回同じ音どうしが出会い、出会う音は4度ずつ(C F B♭ …)進む。逆に流すと5度ずつ */
+  const pcOf = (m) => mod(5 * m, 12);            // m 回目に出会う音
+  const nameA = (i) => NAMES[mod(-i, 12)];       // 上の波、x = 5i の 0
+  const nameB = (j) => NAMES[mod(j, 12)];        // 下の波、x = 7j の 0
+
+  /* 位置と時計:V は「どこまで流れたか」(ミリ秒ぶん。BEAT ごとに1回出会う)。逆に流すと V が減っていく。
+     clock は実際に流れた時間。出会った瞬間を clock で覚えておき、光や波紋はそこから数える */
+  let V = -1200, clock = 0, dir = 1, speed = 1;
+  let scene = 0, sceneT = 1;                     // 場面(0 平面・1 立体・2 正面)。はじめは平面から、少ししたら立体へ倒れる
+  let frostOn = false, frost = 0;                // 面をすりガラスのように見せるか(frost は 0〜1 でなめらかに切りかわる)
+  let meets = [];
+
+  // 2つの点の色。縦の面(周期5)はあたたかい色、横の面(周期7)はつめたい色
+  const COL_A = [255, 150, 90], COL_B = [120, 185, 255];
+
+  /* 立体の見せ方:x は進む向き(時間)、y は上、z は手前。
+     オレンジの点は縦の面(z = 0)で上下に揺れる。青い点は、軸のまわりに倒れていく面の上で揺れる:
+     倒れる前は縦の面の下向き(ふたつの波と同じ平らな絵)、倒れきると横の面(y = 0)で手前と奥。
+     2つの面が交わる線が「軸」。2つの点が同時に軸にぶつかったときだけ出会う */
+  const AMP = 5, PAST0 = 40, AHEAD = 7;          // 揺れの大きさ、うしろに見える長さ、先に見える長さ
+  const MID = (PAST0 - AHEAD) / 2;
+  const smooth = (c) => { c = clamp01(c); return c * c * (3 - 2 * c); };   // はじめと終わりをゆっくりに
+  /* 場面 scene(0〜2 をなめらかに動く):
+     0 = 平面(真横から、2つの波が同じ面に) → 1 = 立体(青の面が手前に倒れて、カメラが斜め上へ)
+     → 2 = 正面(進む向きの正面から。白い点の通り道が平面の上のリサージュ曲線になる)。
+     リサージュ曲線がひとまわりするのは x が 70 進むあいだなので、正面から見るときはうしろを長めに見せる */
+  let PAST = PAST0, DIST = 90, cyaw = 1, syaw = 0, cp = 1, sp = 0;
+  let fall = 1, c3d = 1, camE = 0, uy = 0, uz = 1;  // 青の面の倒れぐあい、横→斜め、斜め→正面。(uy, uz) は青が揺れる向き
+  function setScene(s) {
+    fall = smooth(s * 1.7);                      // 0〜0.6 で青の面が倒れる
+    c3d = smooth((s - 0.25) / 0.75);             // 0.25〜1 でカメラが真横から斜め上へ
+    camE = smooth(s - 1);                        // 1〜2 で斜め上から正面へ
+    const th = fall * Math.PI / 2;
+    uy = -Math.cos(th); uz = Math.sin(th);
+    let yaw = -0.26 * c3d, pitch = 0.5 * c3d;
+    yaw += (-Math.PI / 2 - yaw) * camE; pitch *= 1 - camE;
+    cyaw = Math.cos(yaw); syaw = Math.sin(yaw); cp = Math.cos(pitch); sp = Math.sin(pitch);
+    DIST = 90 + 310 * camE;
+    PAST = PAST0 + 32 * camE;
+  }
+  // 立体の点 → 画面の点(xr は先端からの x の差。scale と中心は view で決める)
+  const proj0 = (xr, y, z) => {
+    const x0 = xr + MID;
+    const x1 = x0 * cyaw + z * syaw, z1 = -x0 * syaw + z * cyaw;
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    const f = DIST / (DIST - z2);
+    return [x1 * f, -y2 * f];
+  };
+  let view = { sc: 1, ox: 0, oy: 0 };
+  function fit(stripH) {
+    let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+    for (const xr of [-PAST, AHEAD]) for (const y of [-AMP - 2, AMP + 2]) for (const z of [-AMP - 2, AMP + 2]) {
+      const [px, py] = proj0(xr, y, z);
+      a = Math.min(a, px); b = Math.max(b, px); c = Math.min(c, py); d = Math.max(d, py);
+    }
+    const sc = Math.min((W - (EMBED ? 16 : 32)) / (b - a), (H - stripH - (EMBED ? 12 : 24)) / (d - c));
+    view = { sc, ox: W / 2 - (a + b) / 2 * sc, oy: (H - stripH) / 2 - (c + d) / 2 * sc };
+  }
+  const P = (xr, y, z) => { const [px, py] = proj0(xr, y, z); return [view.ox + px * view.sc, view.oy + py * view.sc]; };
+  // うしろ(左奥)ほど薄く
+  const fadeR = (xr) => clamp01((xr + PAST) / (PAST * 0.5)) * clamp01((AHEAD - xr) / 3);
+
+  function draw() {
+    const beats = V / BEAT, X = beats * L;       // いまの x(先端の点がいるところ)
+    const last = meets[meets.length - 1];
+    const k = last ? last.m : Math.round(beats);
+    const glow = last ? Math.exp(-(clock - last.t) / 700) : 0;
+    const hot = last ? Math.exp(-(clock - last.t) / 1600) : 0;   // ぶつかったあと、点が明るくなって、ゆっくりもどる
+    const stripH = EMBED ? 30 : 44;
+    setScene(scene);
+    fit(stripH);
+    const sinA = (x) => AMP * Math.sin(Math.PI * x / A), sinB = (x) => AMP * Math.sin(Math.PI * x / B);
+
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+
+    // 線分を、うしろほど薄くなるように引く
+    const seg = (p, q, xrp, xrq, col, a) => {
+      const pp = P(...p), qq = P(...q);
+      const gr = g.createLinearGradient(...pp, ...qq);
+      for (let i = 0; i <= 12; i++) gr.addColorStop(i / 12, rgb(col, a * fadeR(xrp + (xrq - xrp) * i / 12)));
+      g.strokeStyle = gr;
+      g.beginPath(); g.moveTo(...pp); g.lineTo(...qq); g.stroke();
+    };
+
+    // 方眼(いっしょに流れる)。オレンジの面は縦、青の面は (uy, uz) の向き
+    g.lineWidth = 1;
+    const GU = AMP / 2, gridA = 0.07 * (1 - 0.6 * camE);
+    for (let n = Math.ceil((X - PAST) / GU); n * GU <= X + AHEAD; n++) {
+      const xr = n * GU - X;
+      g.strokeStyle = rgb(WHITE, gridA * fadeR(xr));
+      g.beginPath(); g.moveTo(...P(xr, -AMP, 0)); g.lineTo(...P(xr, AMP, 0));
+      g.moveTo(...P(xr, -AMP * uy, -AMP * uz)); g.lineTo(...P(xr, AMP * uy, AMP * uz)); g.stroke();
+    }
+    for (const j of [-2, -1, 1, 2]) {
+      seg([-PAST, j * GU, 0], [AHEAD, j * GU, 0], -PAST, AHEAD, WHITE, gridA);
+      seg([-PAST, j * GU * uy, j * GU * uz], [AHEAD, j * GU * uy, j * GU * uz], -PAST, AHEAD, WHITE, gridA * fall);
+    }
+
+    /* 軌跡の明るさ:点がぶつかった直後に通ったところだけ明るく、そこから時間がたつほど冷めていく(ウォンバット時計と同じ考え方)。
+       x の点を通ったときの点の明るさ = 直前に出会った x = 35m からの距離で決まる。そこに「通ってからの時間」で冷めるぶんをかける */
+    const HOTX = 1600 / BEAT * L, COOLX = 1100 / BEAT * L;    // ミリ秒を x の長さに直したもの
+    const heat = (x) => Math.exp(-(x - Math.floor(x / L) * L) / HOTX) * Math.exp(-(X - x) / COOLX);
+    const curve = (pt, col, keep, a = 0.6, w = 1.2) => {
+      const STEP = 0.35;
+      let prev = null;
+      for (let xr = -PAST; ; xr += STEP) {
+        const e = Math.min(xr, 0), p = P(...pt(X + e, e));
+        const xm = X + e - STEP / 2;
+        if (prev && keep(xm)) {
+          const h = heat(xm);
+          g.strokeStyle = rgb(lerp(col, WHITE, 0.8 * h), (a + (1 - a) * h) * fadeR(e)); g.lineWidth = w + 1.2 * h;
+          g.beginPath(); g.moveTo(...prev); g.lineTo(...p); g.stroke();
+        }
+        prev = p;
+        if (xr >= 0) break;
+      }
+    };
+    const orange = (x, xr) => [xr, sinA(x), 0];
+    const blue = (x, xr) => [xr, sinB(x) * uy, sinB(x) * uz];
+    const both = (x, xr) => [xr, sinA(x) + sinB(x) * uy, sinB(x) * uz];
+    const sA = (x) => Math.sin(Math.PI * x / A), sB = (x) => Math.sin(Math.PI * x / B);
+    // 白い線(2つを合わせた点)は、上下(y)と手前奥(z)の向きで4つの区画に分けて描く。青の面が倒れてから出てくる
+    const white = (ys, zs) => curve(both, WHITE,
+      (x) => Math.sign(sinA(x) + sinB(x) * uy) === ys && Math.sign(sinB(x) * uz) === zs,
+      (0.16 + 0.6 * camE) * fall, 1 + 0.3 * camE);
+    // 波紋の輪も4つの区画に分ける。輪は、平面のときは画面の面(x と y)に、立体では軸のまわり(y と z)に広がる
+    const rings = (ys, zs) => {
+      for (const { m, t } of meets) {
+        const a = clock - t;
+        if (a >= RING) continue;
+        const f = a / RING, spread = 1 - (1 - f) ** 3, xr = m * L - X, r = 0.4 + AMP * 1.15 * spread;
+        g.strokeStyle = rgb(WHITE, 0.45 * (1 - f) ** 2 * fadeR(xr));
+        g.lineWidth = 1.4 - 0.6 * f;
+        g.beginPath();
+        const th0 = Math.atan2(ys, zs) - Math.PI / 4;      // この区画の 90°
+        for (let i = 0; i <= 12; i++) {
+          const th = th0 + i / 12 * Math.PI / 2, c = r * Math.cos(th);
+          const p = P(xr - c * uy, r * Math.sin(th), c * uz);
+          i ? g.lineTo(...p) : g.moveTo(...p);
+        }
+        g.stroke();
+      }
+    };
+
+    /* 半透明の面:色はつけず、うしろにあるものを暗くする(黒をうすく重ねる)。面そのものは軸の近くだけほんのり光る。
+       カメラは手前の上から見ているので、うしろからじゅんに:
+       下・奥の区画 → 青の面の奥半分と縦の面の下半分 → 上・奥と下・手前の区画 → 縦の面の上半分と青の面の手前半分 → 上・手前の区画。
+       平面のとき(青の面が倒れる前)は暗くしない */
+    const FAR = 60, BIG = 30;
+    const half = (vy, vz) => {
+      const c = [[-FAR, 0, 0], [FAR, 0, 0], [FAR, vy * BIG, vz * BIG], [-FAR, vy * BIG, vz * BIG]].map((q) => P(...q));
+      const path = () => { g.beginPath(); c.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); };
+      g.fillStyle = rgb([0, 0, 0], 0.42 * fall); path(); g.fill();
+      const o = P(0, 0, 0), e = P(0, vy * AMP * 1.8, vz * AMP * 1.8);
+      const gr = g.createLinearGradient(...o, ...e);
+      gr.addColorStop(0, 'rgba(242,242,240,.05)'); gr.addColorStop(1, 'rgba(242,242,240,0)');
+      g.fillStyle = gr; path(); g.fill();
+      // すりガラス:軌跡が見えている範囲だけ、白っぽい板にする。うしろのものはさらに白くかすむ
+      if (frost > 0.002) {
+        const EXT = AMP * 1.5, span = PAST + AHEAD;
+        const q = [[-PAST, 0, 0], [AHEAD, 0, 0], [AHEAD, vy * EXT, vz * EXT], [-PAST, vy * EXT, vz * EXT]].map((v) => P(...v));
+        const glass = () => { g.beginPath(); q.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); };
+        const fg = g.createLinearGradient(...P(-PAST, 0, 0), ...P(AHEAD, 0, 0));
+        const a = 0.11 * frost;
+        fg.addColorStop(0, rgb(WHITE, 0)); fg.addColorStop(PAST * 0.5 / span, rgb(WHITE, a));
+        fg.addColorStop((span - 3) / span, rgb(WHITE, a)); fg.addColorStop(1, rgb(WHITE, 0));
+        g.fillStyle = fg; glass(); g.fill();
+        g.lineWidth = 1;
+        seg([AHEAD, vy * EXT, vz * EXT], [-PAST, vy * EXT, vz * EXT], AHEAD, -PAST, WHITE, 0.22 * frost);
+      }
+    };
+    white(-1, -1); rings(-1, -1);
+    half(-uy, -uz); half(-1, 0);
+    curve(blue, COL_B, (x) => sB(x) < 0);
+    curve(orange, COL_A, (x) => sA(x) < 0);
+    white(1, -1); white(-1, 1); rings(1, -1); rings(-1, 1);
+    half(1, 0); half(uy, uz);
+    curve(orange, COL_A, (x) => sA(x) >= 0);
+    curve(blue, COL_B, (x) => sB(x) >= 0);
+    white(1, 1); rings(1, 1);
+    seg([-PAST, 0, 0], [AHEAD, 0, 0], -PAST, AHEAD, WHITE, 0.3);
+    // いまの断面(四角い枠)。真横から見ると縦の線になる
+    g.strokeStyle = 'rgba(242,242,240,.09)'; g.lineWidth = 1;
+    g.beginPath();
+    [[-1, -1], [-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(([y, z], i) => { const p = P(0, y * AMP, z * AMP); i ? g.lineTo(...p) : g.moveTo(...p); });
+    g.stroke();
+
+    // 軸を通った点の音名。オレンジのぶんは上に、青のぶんは青の面の外側(平面では下、立体では手前)に。通った直後だけ少し光る
+    const fs = EMBED ? 11 : 13;
+    const zeros = (half, out, name, col, hitIdx) => {
+      for (let i = Math.ceil((X - PAST) / half); i * half <= X; i++) {
+        const xr = i * half - X, e = fadeR(xr) * (1 - camE);
+        if (e <= 0) continue;
+        const lit = Math.max(i === hitIdx ? glow : 0, 0.6 * Math.exp(-(X - i * half) / 4));
+        g.strokeStyle = rgb(col, (0.5 + 0.5 * lit) * e); g.lineWidth = 1 + lit;
+        g.beginPath(); g.moveTo(...P(xr, 0, 0)); g.lineTo(...P(xr, ...out(0.7))); g.stroke();
+        g.strokeStyle = rgb(col, 0.07 * e); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(...P(xr, ...out(1.1))); g.lineTo(...P(xr, ...out(AMP + 0.6))); g.stroke();
+        g.font = `${(fs * (1 + 0.15 * lit)).toFixed(2)}px "Cormorant Garamond", serif`;
+        g.fillStyle = rgb(lerp(lerp(SUB, col, 0.5), WHITE, lit), (0.75 + 0.25 * lit) * e);
+        g.shadowColor = rgb(col, 0.8 * lit); g.shadowBlur = 10 * lit;
+        g.fillText(name(i), ...P(xr, ...out(AMP + 1.4)));
+      }
+      g.shadowBlur = 0;
+    };
+    zeros(A, (d) => [d, 0], nameA, COL_A, B * k);
+    zeros(B, (d) => [d * uy, d * uz], nameB, COL_B, A * k);
+
+    // ぶつかった点の光
+    if (glow > 0.01) {
+      g.fillStyle = rgb(WHITE, glow);
+      g.shadowColor = rgb(WHITE, 0.9 * glow); g.shadowBlur = 16 * glow;
+      g.beginPath(); g.arc(...P(k * L - X, 0, 0), 2 + 4 * glow, 0, TAU); g.fill();
+      g.shadowBlur = 0;
+    }
+
+    // 先端:2つの点と、それを合わせた白い点(細い線で結ぶ。青の面が倒れてから出てくる)
+    const pa = P(...orange(X, 0)), pb = P(...blue(X, 0)), pw = P(...both(X, 0));
+    g.strokeStyle = rgb(WHITE, 0.22 * fall); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(...pa); g.lineTo(...pw); g.lineTo(...pb); g.stroke();
+    g.fillStyle = rgb(WHITE, 0.6 * fall);
+    g.beginPath(); g.arc(...pw, 2, 0, TAU); g.fill();
+    for (const [p, col] of [[pa, COL_A], [pb, COL_B]]) {
+      g.fillStyle = rgb(lerp(col, WHITE, 0.3 + 0.6 * hot));
+      g.shadowColor = rgb(col, 0.9); g.shadowBlur = 12 + 18 * hot;
+      g.beginPath(); g.arc(...p, 3.5 + 2.5 * hot, 0, TAU); g.fill();
+    }
+    g.shadowBlur = 0;
+
+    // 下の音列:出会う音(1拍に1マス)
+    const CW = EMBED ? 26 : 32, y1 = H - (EMBED ? 14 : 20);
+    for (let i = Math.floor(beats) - 16; i <= Math.ceil(beats) + 16; i++) {
+      const x = W / 2 + (i - beats) * CW;
+      const edge = clamp01(Math.min(x, W - x) / 48);
+      if (edge <= 0) continue;
+      const d = Math.abs(i - beats);
+      const gl = i === k ? glow : 0;
+      const base = 0.85 * Math.exp(-0.45 * d);
+      const size = fs * (1 - 0.06 * Math.min(d, 4)) * (1 + 0.12 * gl);
+      g.font = `${size.toFixed(2)}px "Cormorant Garamond", serif`;
+      g.fillStyle = rgb(WHITE, (base + (1 - base) * gl) * edge);
+      g.shadowColor = `rgba(255,120,70,${(0.8 * gl).toFixed(3)})`; g.shadowBlur = 10 * gl;
+      g.fillText(NAMES[pcOf(i)], x, y1);
+    }
+    g.shadowBlur = 0;
+  }
+
+  /* ---- 音(ボタンを押すまで鳴らない) ---- */
+  let ac = null, out = null, soundOn = false;
+  // 残響:だんだん小さくなる雑音を「部屋の響き」として畳み込む(7秒)
+  function impulse(sec) {
+    const n = Math.floor(ac.sampleRate * sec), buf = ac.createBuffer(2, n, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 4;
+    }
+    return buf;
+  }
+  function initAudio() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+    const dry = ac.createGain(); dry.gain.value = 0.45; dry.connect(comp);
+    const verb = ac.createConvolver(); verb.buffer = impulse(7);
+    const damp = ac.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3000;
+    const wet = ac.createGain(); wet.gain.value = 0.8;
+    verb.connect(damp).connect(wet).connect(comp);
+    out = ac.createGain(); out.gain.value = 0.6; out.connect(dry); out.connect(verb);
+  }
+  // シェパード・トーン:同じ音名の音を C1 から8オクターブぶん重ね、真ん中(C4 あたり)ほど大きく。いつまでも高くも低くもならない
+  const CENTER = Math.log2(261.6), SPREAD = 1.15;
+  function shepard(pc, when, sustain) {
+    const note = ac.createGain(); note.gain.value = 0.2; note.connect(out);
+    for (let k = 0; k < 8; k++) {
+      const f = 32.70 * 2 ** (k + pc / 12);
+      const x = Math.log2(f) - CENTER;
+      const w = Math.exp(-x * x / (2 * SPREAD * SPREAD));
+      if (w < 0.01) continue;
+      const tau = sustain / (1 + 0.35 * Math.max(0, x));
+      const o = ac.createOscillator(), a = ac.createGain();
+      o.frequency.value = f;
+      a.gain.setValueAtTime(0, when);
+      a.gain.linearRampToValueAtTime(w, when + 0.004);
+      a.gain.setTargetAtTime(0, when + 0.004, tau / 3);
+      o.connect(a).connect(note);
+      o.start(when); o.stop(when + tau * 2.5 + 0.1);
+      const o2 = ac.createOscillator(), a2 = ac.createGain();   // 叩いた感じを少しだけ(オクターブ上の短い成分)
+      o2.frequency.value = f * 2;
+      a2.gain.setValueAtTime(0, when);
+      a2.gain.linearRampToValueAtTime(w * 0.25, when + 0.003);
+      a2.gain.setTargetAtTime(0, when + 0.003, 0.08);
+      o2.connect(a2).connect(note);
+      o2.start(when); o2.stop(when + 0.6);
+    }
+  }
+  const soundBtn = document.getElementById('sound');
+  soundBtn.addEventListener('click', async () => {
+    if (!ac) initAudio();
+    soundOn = !soundOn;
+    if (soundOn) await ac.resume(); else ac.suspend();
+    soundBtn.setAttribute('aria-pressed', soundOn);
+    soundBtn.textContent = soundOn ? '♪ 音を止める' : '♪ 音を出す';
+  });
+
+  /* ---- 場面を切りかえる(平面 → 立体 → 正面は、あいだを通ってなめらかに動く) ---- */
+  let autoIntro = true;                          // 最初の「平面から立体へ」はひとりでに。ボタンを押したらやめる
+  const sceneBtns = [0, 1, 2].map((n) => document.getElementById("scene" + n));
+  const markScene = () => sceneBtns.forEach((b, n) => b.setAttribute("aria-pressed", n === sceneT));
+  sceneBtns.forEach((b, n) => b.addEventListener("click", () => {
+    autoIntro = false; sceneT = n; markScene();
+    if (!running) { scene = sceneT; redraw(); }
+  }));
+
+  /* ---- 面を見せる ---- */
+  const frostBtn = document.getElementById("frost");
+  frostBtn.addEventListener("click", () => {
+    frostOn = !frostOn;
+    frostBtn.setAttribute("aria-pressed", frostOn);
+    frostBtn.textContent = frostOn ? "▱ 面をしまう" : "▱ 面を見せる";
+    if (!running) { frost = frostOn ? 1 : 0; redraw(); }
+  });
+
+  /* ---- 逆に流す ---- */
+  const revBtn = document.getElementById('reverse');
+  revBtn.addEventListener('click', () => {
+    dir = -dir;
+    revBtn.setAttribute('aria-pressed', dir < 0);
+    revBtn.textContent = dir < 0 ? '← もとの向きに' : '→ 逆に流す';
+  });
+
+  /* ---- 動かす(見えているときだけ) ---- */
+  // dt ミリ秒ぶん進める。向きを変えたときは、いったんゆっくり止まってから反対に動き出す
+  function step(dt) {
+    speed += (dir - speed) * (1 - Math.exp(-dt / 450));
+    frost += ((frostOn ? 1 : 0) - frost) * (1 - Math.exp(-dt / 250));
+    if (!autoIntro || clock > 2600) {            // 1つの場面から次へ 2.6秒
+      const d = sceneT - scene, stepS = dt / 2600;
+      scene = Math.abs(d) <= stepS ? sceneT : scene + Math.sign(d) * stepS;
+    }
+    const before = V;
+    V += speed * dt; clock += dt;
+    // V が BEAT の倍数をまたいだら、そこで出会った
+    const lo = Math.min(before, V) / BEAT, hi = Math.max(before, V) / BEAT;
+    for (let m = Math.floor(lo) + 1; m <= Math.floor(hi); m++) {
+      const hit = V > before ? m : Math.floor(lo) + 1 + Math.floor(hi) - m;
+      meets.push({ m: hit, t: clock });
+      if (soundOn && ac) shepard(pcOf(hit), ac.currentTime + 0.02, 5);
+    }
+    meets = meets.filter((e) => clock - e.t < RING);
+  }
+  let last = 0, raf = 0, running = false, onScreen = true;
+  function redraw() { if (!W) return; if (reduced) { V = 0; meets = []; scene = sceneT; } draw(); }
+  function loop(t) { step(Math.min(100, t - last)); last = t; draw(); raf = requestAnimationFrame(loop); }
+  function update() {
+    const run = !reduced && onScreen && !document.hidden;
+    if (run && !running) { running = true; raf = requestAnimationFrame((t) => { last = t; loop(t); }); }
+    if (!run && running) { running = false; cancelAnimationFrame(raf); if (ac && soundOn) ac.suspend(); }
+    if (run && ac && soundOn) ac.resume();
+    soundBtn.parentElement.hidden = reduced;
+  }
+  new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; update(); }).observe(cv);
+  document.addEventListener('visibilitychange', update);
+  reduceMQ.addEventListener('change', e => { reduced = e.matches; update(); redraw(); });
+  new ResizeObserver(resize).observe(cv);
+  document.fonts?.ready.then(redraw);
+  resize(); update();
+})();
+</script>{% endraw %}
+</body>
+</html>
